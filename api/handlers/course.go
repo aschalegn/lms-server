@@ -20,7 +20,8 @@ func Add_new_course(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	newCourse, err := db.DB.Query("INSERT INTO courses (name, description, image, price, duration) VALUES ($1, $2, $3, $4, $5) RETURNING id", course.Name, course.Description, course.Image, course.Price, course.Duration)
+	newCourse, err := db.DB.Query("INSERT INTO courses (name, description, image, price, duration, difficulty) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+		course.Name, course.Description, course.Image, course.Price, course.Duration, &course.Defficulty)
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -50,7 +51,8 @@ func GetCoursesList(c *fiber.Ctx) error {
 	defer rows.Close()
 	for rows.Next() {
 		course := models.Course{}
-		err := rows.Scan(&course.Id, &course.Name, &course.Description, &course.Image, &course.Price, &course.Duration)
+		err := rows.Scan(&course.Id, &course.Name, &course.Description, &course.Image, &course.Price, &course.Duration, &course.Defficulty, &course.Category.Id)
+
 		if err != nil {
 			fmt.Println(err)
 		}
@@ -76,7 +78,7 @@ func GetSingleCourse(c *fiber.Ctx) error {
 	}
 	defer row.Close()
 	row.Next()
-	row.Scan(&course.Id, &course.Name, &course.Description, &course.Image, &course.Price, &course.Duration)
+	row.Scan(&course.Id, &course.Name, &course.Description, &course.Image, &course.Price, &course.Duration, &course.Defficulty, &course.Category.Id)
 	return c.Status(200).JSON(course)
 }
 
@@ -91,7 +93,9 @@ func UpdateCourse(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	_, err = db.DB.Query("UPDATE courses SET name=$1, description=$2, image=$3, price=$4, duration=$5 WHERE id=$6", course.Name, course.Description, course.Image, course.Price, course.Duration, idInt)
+	_, err = db.DB.Query("UPDATE courses SET name=$1, description=$2, image=$3, price=$4, duration=$5, difficulty=$6, category=$7 WHERE id=$8",
+		&course.Name, &course.Description, &course.Image, &course.Price, &course.Duration, &course.Defficulty, &course.Category.Id,
+		idInt)
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -100,10 +104,9 @@ func UpdateCourse(c *fiber.Ctx) error {
 
 func GETFullCourse(c *fiber.Ctx) error {
 	type FullCourse struct {
-		Course   models.Course    `json:"course"`
-		Teachers []models.Teacher `json:"teachers"`
-		Modules  []models.Module  `json:"modules"`
-		Lessons  []models.Lesson  `json:"lessons"`
+		Course  models.Course   `json:"course"`
+		Modules []models.Module `json:"modules"`
+		Lessons []models.Lesson `json:"lessons"`
 	}
 	fullCourse := FullCourse{}
 	module := models.Module{}
@@ -129,44 +132,45 @@ func GETFullCourse(c *fiber.Ctx) error {
 			&course.Description,
 			&course.Image, &course.Price,
 			&course.Duration,
+			&course.Defficulty,
+			&course.Category.Id,
 		)
 		if err != nil {
 			fmt.Println(err)
 		}
 	}
 	fullCourse.Course = course
-	if modulesRows, err := db.DB.Query(`
-	SELECT
-		id, course, name, description 
+	modulesRows, err := db.DB.Query(`
+	SELECT *
 	FROM modules
 	WHERE 
-		course = $1`, idInt); err == nil {
-		defer modulesRows.Close()
-		for modulesRows.Next() {
-			err = modulesRows.Scan(&module.Id, &module.Course.Id, &module.Name,
-				&module.Description)
+		course = $1`, idInt)
+	if err != nil {
+		panic(err)
+	}
+
+	defer modulesRows.Close()
+	for modulesRows.Next() {
+		err = modulesRows.Scan(&module.Id, &module.Course.Id, &module.Name, &module.Description,
+			&module.Image, &module.Duration, &module.Created_at, &module.Updated_at, &module.Difficulty)
+		if err != nil {
+			panic(err)
+		}
+		fullCourse.Modules = append(fullCourse.Modules, module)
+		lessonsRows, err := db.DB.Query(`
+		SELECT * FROM lessons
+		WHERE module= $1`, module.Id)
+		if err != nil {
+			panic(err)
+		}
+		defer lessonsRows.Close()
+		for lessonsRows.Next() {
+			err = lessonsRows.Scan(&lesson.Id, &lesson.Title, &lesson.Duration, &lesson.Description, &lesson.Module, &lesson.Created_at, &lesson.Updated_at)
 			if err != nil {
 				fmt.Println(err)
 			}
-			fullCourse.Modules = append(fullCourse.Modules, module)
-			lessonsRows, err := db.DB.Query(`
-			SELECT * FROM lessons
-			WHERE module= $1`, module.Id)
-			if err != nil {
-				panic(err)
-			}
-			defer lessonsRows.Close()
-			for lessonsRows.Next() {
-				err = lessonsRows.Scan(&lesson.Id, &lesson.Title, &lesson.Duration, &lesson.Description, &lesson.Module, &lesson.Created_at, &lesson.Updated_at)
-				if err != nil {
-					fmt.Println(err)
-				}
-				module.Lessons = append(fullCourse.Lessons, lesson)
-			}
+			module.Lessons = append(fullCourse.Lessons, lesson)
 		}
-	}
-	if err != nil {
-		panic(err)
 	}
 	return c.Status(200).JSON(fullCourse)
 }

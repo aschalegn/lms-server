@@ -32,13 +32,13 @@ func main() {
 	studentRoutes.Get("/login", handlers.LogInStudent)
 	studentRoutes.Get("/:id", handlers.GetSinglestudent)
 
-	// teacher route
-	teacherRoutes := app.Group("/api/v1/teachers", func(c *fiber.Ctx) error {
+	// instructor route
+	instructorRoutes := app.Group("/api/v1/instructors", func(c *fiber.Ctx) error {
 		return c.Next()
 	})
-	teacherRoutes.Post("/", handlers.AddNewTeacher)
-	teacherRoutes.Get("/", handlers.GetTeachersList)
-	teacherRoutes.Get("/:id", handlers.GetSingleTeacher)
+	instructorRoutes.Post("/", handlers.AddNewInstructor)
+	instructorRoutes.Get("/", handlers.GetInstructorsList)
+	instructorRoutes.Get("/:id", handlers.GetSingleInstructor)
 
 	// courses route
 	courseRoutes :=

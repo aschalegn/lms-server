@@ -16,7 +16,7 @@ func GetUserAtFirst(c *fiber.Ctx) error {
 		return c.Status(401).SendString("unauthorized")
 	}
 	student := models.Student{}
-	teacher := models.Teacher{}
+	instructor := models.Instructor{}
 
 	if email, err := internals.ParseJwt(token); err == nil {
 		switch role {
@@ -37,18 +37,18 @@ func GetUserAtFirst(c *fiber.Ctx) error {
 			}
 
 		case "techer":
-			rows, err := db.DB.Query("SELECT * FROM teachers WHERE email = $1 Limit 1", token)
+			rows, err := db.DB.Query("SELECT * FROM instructors WHERE email = $1 Limit 1", token)
 			if err != nil {
 				fmt.Println(err)
 			}
 			defer rows.Close()
 			for rows.Next() {
-				rows.Scan(&teacher.Id, &teacher.First_name,
-					&teacher.Last_name, &teacher.Email,
-					&teacher.Phone, &teacher.Address,
-					&teacher.Password, &teacher.Image, &teacher.Created_at, &teacher.Updated_at)
+				rows.Scan(&instructor.Id, &instructor.First_name,
+					&instructor.Last_name, &instructor.Email,
+					&instructor.Phone, &instructor.Address,
+					&instructor.Password, &instructor.Image, &instructor.Created_at, &instructor.Updated_at)
 			}
-			return c.JSON(teacher)
+			return c.JSON(instructor)
 		}
 	}
 	return c.Status(401).SendString("UnAuthorized")

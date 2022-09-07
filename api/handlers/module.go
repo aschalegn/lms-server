@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"fmt"
-	"log"
 	"strconv"
 	"teching_platform/api/db"
 	"teching_platform/models"
@@ -13,12 +12,13 @@ import (
 func AddNewModule(c *fiber.Ctx) error {
 	module := models.Module{}
 
-	if err := c.BodyParser(&module); err != nil {
+	err := c.BodyParser(&module)
+	if err != nil {
+		fmt.Println(err)
 		return c.Status(500).SendString(err.Error())
 	}
 
-	log.Println(module.Description)
-	newModule, err := db.DB.Query("INSERT INTO modules (course,name, description, image, duration) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+	newModule, err := db.DB.Query("INSERT INTO modules (course, name, description, image, duration) VALUES ($1, $2, $3, $4, $5) RETURNING id",
 		&module.Course.Id, module.Name, module.Description, module.Image, module.Duration)
 	if err != nil {
 		fmt.Println(err)
@@ -53,7 +53,8 @@ func GetModulesList(c *fiber.Ctx) error {
 	defer rows.Close()
 	for rows.Next() {
 		module := models.Module{}
-		err := rows.Scan(&module.Id, &module.Name, &module.Description, &module.Image, &module.Lessons, &module.Duration)
+		err := rows.Scan(&module.Id, &module.Course.Id, &module.Name, &module.Description,
+			&module.Image, &module.Duration, &module.Created_at, &module.Updated_at, &module.Difficulty)
 		if err != nil {
 			fmt.Println(err)
 		}
@@ -68,6 +69,7 @@ func GetModulesList(c *fiber.Ctx) error {
 func GetSingleModule(c *fiber.Ctx) error {
 	id := c.Params("id")
 	idInt, err := strconv.Atoi(id)
+	lessons := []models.Lesson{}
 	if err != nil {
 		c.Status(400)
 	}
@@ -77,8 +79,30 @@ func GetSingleModule(c *fiber.Ctx) error {
 		c.Status(400)
 	}
 	defer row.Close()
-	row.Next()
-	row.Scan(&module.Id, &module.Name, &module.Description, &module.Image, &module.Lessons, &module.Duration)
+	for row.Next() {
+		err = row.Scan(&module.Course.Id, &module.Name, &module.Description, &module.Image, &module.Duration,
+			&module.Created_at, &module.Updated_at, &module.Difficulty)
+		if err != nil {
+			panic(err)
+		}
+	}
+	lesson := models.Lesson{}
+
+	lessonsRow, err := db.DB.Query("SELECT * FROM lessons WHERE module=$1", idInt)
+	if err != nil {
+		panic(err)
+	}
+	defer lessonsRow.Close()
+	for lessonsRow.Next() {
+		err = lessonsRow.Scan(&lesson.Id, &lesson.Title, &lesson.Description, &lesson.Media, &lesson.Duration,
+			&lesson.Body, &lesson.Topic, &lesson.LessonType.Type, &lesson.Module.Id, &lesson.Created_at, &lesson.Updated_at)
+		if err != nil {
+			panic(err)
+		}
+		lessons = append(lessons, lesson)
+	}
+	module.Lessons = lessons
+	// return fiber
 	return c.Status(200).JSON(module)
 }
 
@@ -93,7 +117,10 @@ func UpdateModule(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	_, err = db.DB.Query("UPDATE modules SET name=$1, description=$2, image=$3, price=$4, duration=$5 WHERE id=$6", module.Name, module.Description, module.Image, module.Lessons, module.Duration, idInt)
+	_, err = db.DB.Query("UPDATE modules SET course=$1, name=$2, description=$3, image=$4, duration=$5, created_at=$6, updated_at=$7, difficulty=$8 WHERE id=$9",
+		&module.Course.Id, &module.Name, &module.Description, &module.Image, &module.Duration,
+		&module.Created_at, &module.Updated_at, &module.Difficulty,
+		idInt)
 	if err != nil {
 		fmt.Println(err)
 	}

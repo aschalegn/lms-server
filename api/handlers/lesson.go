@@ -16,8 +16,8 @@ func AddNewLesson(c *fiber.Ctx) error {
 		return c.Status(500).SendString(err.Error())
 	}
 
-	newLesson, err := db.DB.Query("INSERT INTO lessons (course,name, description,  duration) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-		&lesson.Module.Id, lesson.Title, lesson.Description, lesson.Duration)
+	newLesson, err := db.DB.Query("INSERT INTO lessons (title, description, duration, module) VALUES ($1, $2, $3, $4) RETURNING id",
+		lesson.Title, lesson.Description, lesson.Duration, &lesson.Module.Id)
 	if err != nil {
 		fmt.Println(err)
 	}

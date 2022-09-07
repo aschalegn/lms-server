@@ -36,23 +36,43 @@ func ConnectToDB() {
 	} else {
 		fmt.Println("db connected")
 		DB = db
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS categories (
+			id SERIAL PRIMARY KEY,
+			title VARCHAR(30),
+			description VARCHAR(255),
+			tumbnail VARCHAR(30),
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+			)`)
+
+		if err != nil {
+			panic(err)
+		}
 
 		DB.Query(`CREATE TABLE IF NOT EXISTS courses (
 			id SERIAL PRIMARY KEY, 
 			name VARCHAR(255), 
+			category INTEGER,
 			description VARCHAR(255), 
-			image VARCHAR(255), 
+			image VARCHAR(255),
+			difficulty INTEGER,
 			price FLOAT, 
-			duration FLOAT)`)
+			duration FLOAT,
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			CONSTRAINT course_Catogory_pkey FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
+			)`)
 
-		DB.Query(`CREATE TABLE IF NOT EXISTS teachers (
+		DB.Query(`CREATE TABLE IF NOT EXISTS instructors (
 			id SERIAL PRIMARY KEY, 
 			first_name VARCHAR(255), 
 			last_name VARCHAR(255), 
 			email VARCHAR(255) NOT NULL unique, 
 			phone VARCHAR(255), 
 			image VARCHAR(255), 
-			created_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW())`)
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			)`)
 
 		DB.Query(`CREATE TABLE IF NOT EXISTS students (
 			id SERIAL PRIMARY KEY, 
@@ -65,11 +85,11 @@ func ConnectToDB() {
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(), 
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW())`)
 
-		_, err := DB.Query(`CREATE TABLE IF NOT EXISTS course_teachers (
+		_, err := DB.Query(`CREATE TABLE IF NOT EXISTS course_instructors (
 			course_id INTEGER, 
-			teacher_id INTEGER, 
+			instructor_id INTEGER, 
 			CONSTRAINT course_courses_pkey FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE, 
-			CONSTRAINT course_teachers_pkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE)`)
+			CONSTRAINT course_instructors_pkey FOREIGN KEY (instructor_id) REFERENCES instructors(id) ON DELETE CASCADE)`)
 		if err != nil {
 			panic(err)
 		}
@@ -80,7 +100,8 @@ func ConnectToDB() {
 			name VARCHAR(255), 
 			description VARCHAR(255), 
 			image VARCHAR(255), 
-			duration FLOAT, 
+			duration FLOAT,
+			difficulty INTEGER,
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(), 
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW())`)
 
@@ -89,16 +110,17 @@ func ConnectToDB() {
 			student_id INTEGER, 
 			CONSTRAINT course_courses_pkey FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE, 
 			CONSTRAINT course_students_pkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE)`)
+
 		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS assigments (
 			id SERIAL PRIMARY KEY, 
-			name VARCHAR(255), 
+			title VARCHAR(255), 
 			description VARCHAR(255), 
 			image VARCHAR(255), 
 			duration FLOAT, 
 			course INTEGER, 
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(), 
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW(), 
-			isCompleted BOOLEAN, 
+			isCompleted BOOLEAN DEFAULT false, 
 			CONSTRAINT assigments_course_pkey FOREIGN KEY (course) REFERENCES courses(id) ON DELETE CASCADE)`)
 		if err != nil {
 			fmt.Println(`assigment table error`,
@@ -133,6 +155,49 @@ func ConnectToDB() {
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
 			CONSTRAINT lessons_module_pkey FOREIGN KEY (module) REFERENCES modules(id) ON DELETE CASCADE
 		)`)
+
+		if err != nil {
+			panic(err)
+		}
+
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS messages (
+			id SERIAL PRIMARY KEY,
+			student INTEGER,
+			body VARCHAR(255),
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			CONSTRAINT student_massege FOREIGN KEY (student) REFERENCES students(id) ON DELETE CASCADE
+		)`)
+
+		if err != nil {
+			panic(err)
+		}
+
+		// category course relationship
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS category_course (
+			id SERIAL PRIMARY KEY,
+			category_id INTEGER,
+			course_id INTEGER,
+			CONSTRAINT course_category FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+			CONSTRAINT category_course FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+			)`)
+
+		if err != nil {
+			panic(err)
+		}
+
+		// Category module relationship
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS category_module (
+			id SERIAL PRIMARY KEY,
+			category_id INTEGER,
+			module_id INTEGER,
+			CONSTRAINT module_category FOREIGN KEY (module_id) REFERENCES modules(id) ON DELETE CASCADE,
+			CONSTRAINT category_module FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+			)`)
 
 		if err != nil {
 			panic(err)

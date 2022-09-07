@@ -9,7 +9,7 @@ func CreateFullCourseFunction() {
 	function, err := db.DB.Query(`CREATE [OR REPLACE] FUNCTION get_full_course(id int) 
 	DECLARE
 		course RECORD;
-		teachers RECORD;
+		instructors RECORD;
 		modules RECORD;
 	BEGIN
 		SELECT * FROM courses WHERE id = id;

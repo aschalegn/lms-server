@@ -10,6 +10,8 @@ type Lesson struct {
 	Duration    float64   `json:"duration"`
 	LessonType  Media     `json:"type"`
 	Module      Module    `json:"nodule"`
+	Category    Category  `json:"category"`
+	Order       int       `json:"order"`
 	Topic       string    `json:"topic"`
 	Body        string    `json:"body"`
 	Quizes      Quiz      `json:"quizes"`

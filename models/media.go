@@ -12,7 +12,7 @@ const (
 )
 
 type Media struct {
-	Title string `josn:"title"`
-	Src   string `json:"src"`
-	Type  Type   `json:"type"`
+	// Title *string `josn:"title"`
+	Src  *string `json:"src"`
+	Type *Type   `json:"type"`
 }

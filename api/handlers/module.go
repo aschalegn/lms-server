@@ -80,7 +80,7 @@ func GetSingleModule(c *fiber.Ctx) error {
 	}
 	defer row.Close()
 	for row.Next() {
-		err = row.Scan(&module.Course.Id, &module.Name, &module.Description, &module.Image, &module.Duration,
+		err = row.Scan(&module.Id, &module.Course.Id, &module.Name, &module.Description, &module.Image, &module.Duration,
 			&module.Created_at, &module.Updated_at, &module.Difficulty)
 		if err != nil {
 			panic(err)
@@ -88,21 +88,20 @@ func GetSingleModule(c *fiber.Ctx) error {
 	}
 	lesson := models.Lesson{}
 
-	lessonsRow, err := db.DB.Query("SELECT * FROM lessons WHERE module=$1", idInt)
+	lessonsRow, err := db.DB.Query("SELECT id, title, image, description, duration FROM lessons WHERE module=$1", idInt)
 	if err != nil {
 		panic(err)
 	}
 	defer lessonsRow.Close()
 	for lessonsRow.Next() {
-		err = lessonsRow.Scan(&lesson.Id, &lesson.Title, &lesson.Description, &lesson.Media, &lesson.Duration,
-			&lesson.Body, &lesson.Topic, &lesson.LessonType.Type, &lesson.Module.Id, &lesson.Created_at, &lesson.Updated_at)
+		err = lessonsRow.Scan(&lesson.Id, &lesson.Title, &lesson.Image, &lesson.Description, &lesson.Duration)
+		// &lesson.Body, &lesson.Topic, &lesson.LessonType, &lesson.Module.Id, &lesson.Created_at, &lesson.Updated_at, &lesson.Media, &lesson.Module
 		if err != nil {
 			panic(err)
 		}
 		lessons = append(lessons, lesson)
 	}
 	module.Lessons = lessons
-	// return fiber
 	return c.Status(200).JSON(module)
 }
 

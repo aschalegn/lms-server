@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"log"
 	"strconv"
 	"teching_platform/api/db"
 	"teching_platform/models"
@@ -15,15 +17,17 @@ func AddNewLesson(c *fiber.Ctx) error {
 	if err := c.BodyParser(&lesson); err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-
-	newLesson, err := db.DB.Query("INSERT INTO lessons (title, description, duration, module) VALUES ($1, $2, $3, $4) RETURNING id",
-		lesson.Title, lesson.Description, lesson.Duration, &lesson.Module.Id)
+	jsonObj, err := json.Marshal(lesson.Media)
 	if err != nil {
+		// panic()
+		log.Println(err)
+	}
+	if err = db.DB.QueryRow("INSERT INTO lessons (title, description, duration, module, media) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+		lesson.Title, lesson.Description, lesson.Duration, &lesson.Module.Id, jsonObj).Scan(&lesson.Id); err != nil {
 		fmt.Println(err)
 	}
-	defer newLesson.Close()
-	newLesson.Scan(&lesson)
-	return c.Status(200).JSON(lesson)
+	// newLesson.Scan(&lesson)
+	return c.Status(200).SendString(",sdnckjbdk")
 }
 
 func GetLessonsList(c *fiber.Ctx) error {
@@ -70,13 +74,11 @@ func GetSingleLesson(c *fiber.Ctx) error {
 		c.Status(400)
 	}
 	lesson := models.Lesson{}
-	row, err := db.DB.Query("SELECT * FROM lessons WHERE id=$1", idInt)
+	err = db.DB.QueryRow("SELECT * FROM lessons WHERE id=$1", idInt).Scan(&lesson.Id, &lesson.Title, &lesson.Description, &lesson.Media, &lesson.Image, &lesson.Duration,
+		&lesson.Body, &lesson.Topic, &lesson.LessonType, &lesson.Module.Id, &lesson.Created_at, &lesson.Updated_at)
 	if err != nil {
 		c.Status(400)
 	}
-	defer row.Close()
-	row.Next()
-	row.Scan(&lesson.Id, &lesson.Title, &lesson.Description, &lesson.Media, &lesson.Module.Id, &lesson.Duration)
 	return c.Status(200).JSON(lesson)
 }
 
@@ -87,13 +89,17 @@ func UpdateLesson(c *fiber.Ctx) error {
 		c.Status(400)
 	}
 	lesson := models.Lesson{}
-	err = c.BodyParser(&lesson)
-	if err != nil {
+	if err = c.BodyParser(&lesson); err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	_, err = db.DB.Query("UPDATE lessons SET name=$1, description=$2, image=$3, price=$4, duration=$5 WHERE id=$6", lesson.Title, lesson.Description, lesson.Media, lesson.Module.Id, lesson.Duration, idInt)
+	jsonMedia, err := json.Marshal(&lesson.Media)
 	if err != nil {
-		fmt.Println(err)
+		panic(err)
+	}
+	_, err = db.DB.Query("UPDATE lessons SET title=$1, description=$2, image=$3, module=$4, duration=$5, media=$6 WHERE id=$7",
+		&lesson.Title, &lesson.Description, &lesson.Image, &lesson.Module.Id, &lesson.Duration, jsonMedia, idInt)
+	if err != nil {
+		panic(err)
 	}
 	return c.Status(200).JSON(lesson)
 }

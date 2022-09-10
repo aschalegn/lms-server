@@ -11,6 +11,7 @@ import (
 
 func GetUserAtFirst(c *fiber.Ctx) error {
 	role := c.Params("role")
+
 	token := c.Get("Authorization")
 	if token == "" {
 		return c.Status(401).SendString("unauthorized")
@@ -52,4 +53,18 @@ func GetUserAtFirst(c *fiber.Ctx) error {
 		}
 	}
 	return c.Status(401).SendString("UnAuthorized")
+}
+
+func LogInUser(c fiber.Ctx) (interface{}, error) {
+	// role := c.Params("role")
+	// user := models.Auth{}
+	// dom := models.Auth{}
+
+	// if role == "student" {
+	// 	user = models.Student{}
+	// } else {
+	// 	user = models.Instructor{}
+	// }
+	// user.logIn()
+	return models.Student{}, nil
 }

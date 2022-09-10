@@ -81,7 +81,7 @@ func ConnectToDB() {
 			email VARCHAR(255) NOT NULL unique, 
 			phone VARCHAR(255),
 			image VARCHAR(255),
-			address JSON(255), 
+			address JSON, 
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(), 
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW())`)
 
@@ -145,15 +145,16 @@ func ConnectToDB() {
 			id SERIAL PRIMARY KEY,
 			title VARCHAR(255),
 			description VARCHAR(255),
-			media VARCHAR(255),
+			media JSON,
+			image VARCHAR(255),
 			duration FLOAT,
 			body Text,
 			topic VARCHAR(50),
-			type VARCHAR(255),
+			type VARCHAR(50),
 			module INTEGER,
+			CONSTRAINT lessons_module_pkey FOREIGN KEY (module) REFERENCES modules(id) ON DELETE CASCADE,
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-			CONSTRAINT lessons_module_pkey FOREIGN KEY (module) REFERENCES modules(id) ON DELETE CASCADE
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 		)`)
 
 		if err != nil {

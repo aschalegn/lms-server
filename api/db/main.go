@@ -63,22 +63,27 @@ func ConnectToDB() {
 			CONSTRAINT course_Catogory_pkey FOREIGN KEY (category) REFERENCES categories(id) ON DELETE CASCADE
 			)`)
 
-		DB.Query(`CREATE TABLE IF NOT EXISTS instructors (
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS instructors (
 			id SERIAL PRIMARY KEY, 
 			first_name VARCHAR(255), 
 			last_name VARCHAR(255), 
-			email VARCHAR(255) NOT NULL unique, 
+			email VARCHAR(255) NOT NULL unique,
+			password VARCHAR(300),
+			address JSON,
 			phone VARCHAR(255), 
-			image VARCHAR(255), 
-			created_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-			updated_at TIMESTAMP NOT NULL DEFAULT NOW(),updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			image VARCHAR(255),
+			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 			)`)
-
+		if err != nil {
+			panic(err)
+		}
 		DB.Query(`CREATE TABLE IF NOT EXISTS students (
 			id SERIAL PRIMARY KEY, 
 			first_name VARCHAR(255), 
 			last_name VARCHAR(255), 
-			email VARCHAR(255) NOT NULL unique, 
+			email VARCHAR(255) NOT NULL unique,
+			password VARCHAR(300),
 			phone VARCHAR(255),
 			image VARCHAR(255),
 			address JSON, 
@@ -86,9 +91,9 @@ func ConnectToDB() {
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW())`)
 
 		_, err := DB.Query(`CREATE TABLE IF NOT EXISTS course_instructors (
-			course_id INTEGER, 
-			instructor_id INTEGER, 
-			CONSTRAINT course_courses_pkey FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE, 
+			course_id INTEGER,
+			instructor_id INTEGER,
+			CONSTRAINT course_courses_pkey FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
 			CONSTRAINT course_instructors_pkey FOREIGN KEY (instructor_id) REFERENCES instructors(id) ON DELETE CASCADE)`)
 		if err != nil {
 			panic(err)

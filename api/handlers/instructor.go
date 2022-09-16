@@ -16,15 +16,18 @@ func AddNewInstructor(c *fiber.Ctx) error {
 	if err != nil {
 		fmt.Println(err)
 	}
-	sqlStet := "INSERT INTO instructors(first_name, last_name, email, phone, address, password) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id"
-	row, err := db.DB.Query(sqlStet, instructor.First_name, instructor.Last_name, instructor.Email, instructor.Phone, instructor.Address, instructor.Password)
+	row, err := db.DB.Query("INSERT INTO instructors(first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+		instructor.First_name, instructor.Last_name, instructor.Email,
+		instructor.Phone, instructor.Password)
 	if err != nil {
+		panic(err)
 		fmt.Println(err)
 	}
 	defer row.Close()
-	row.Scan(&instructor)
-
-	token, err := internals.GanerateToken(fmt.Sprint(instructor.Id))
+	for row.Next() {
+		row.Scan(&instructor.Id)
+	}
+	token, err := internals.GanerateToken(instructor.Email)
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -47,26 +50,23 @@ func LogInInstructor(c *fiber.Ctx) error {
 	}
 	defer rows.Close()
 	for rows.Next() {
-		err := rows.Scan(&instructor.Id, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
+		err := rows.Scan(&instructor.Id, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Password, &instructor.Address,
+			&instructor.Phone, &instructor.Image, &instructor.Created_at, &instructor.Updated_at)
 		if err != nil {
 			fmt.Println(err)
 		}
-	}
-	if instructor.Password == password {
-		token, err := internals.GanerateToken(fmt.Sprint(instructor.Id))
-		if err != nil {
-			fmt.Println(err)
-		}
-		var data struct {
-			user  models.Instructor
-			token string
-		}
-		data.user = instructor
-		data.token = token
-		return c.Status(200).JSON(data)
 	}
 
-	return c.Status(400).SendString("email or password is incorrect")
+	if instructor.Password == password {
+		token, err := internals.GanerateToken(instructor.Email)
+		if err != nil {
+			fmt.Println(err)
+		}
+		return c.Status(200).JSON(fiber.Map{"token": token, "user": instructor})
+	}
+
+	return c.Status(400).SendString("email or password are incorrect")
+
 }
 
 func GetInstructorsList(c *fiber.Ctx) error {

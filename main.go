@@ -5,6 +5,7 @@ import (
 	"log"
 	"teching_platform/api/db"
 	"teching_platform/api/handlers"
+	middlewares "teching_platform/api/middleware"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -20,17 +21,16 @@ func main() {
 
 	app.Get("/api/v1/user/:role", handlers.GetUserAtFirst)
 
-	// app.Use("*", internals.AuthUser)
-
 	// students route
 	studentRoutes :=
 		app.Group("/api/v1/students", func(c *fiber.Ctx) error {
+			// c.Locals("user", c.Locals("user"))
 			return c.Next()
 		})
 	studentRoutes.Post("/", handlers.AddNewStudent)
 	studentRoutes.Get("/", handlers.GetStudentsList)
 	studentRoutes.Get("/login", handlers.LogInStudent)
-	studentRoutes.Get("/:id", handlers.GetSinglestudent)
+	studentRoutes.Get("/detail/:id", handlers.GetSinglestudent)
 
 	// instructor route
 	instructorRoutes := app.Group("/api/v1/instructors", func(c *fiber.Ctx) error {
@@ -38,7 +38,10 @@ func main() {
 	})
 	instructorRoutes.Post("/", handlers.AddNewInstructor)
 	instructorRoutes.Get("/", handlers.GetInstructorsList)
-	instructorRoutes.Get("/:id", handlers.GetSingleInstructor)
+	instructorRoutes.Get("/login", handlers.LogInInstructor)
+	instructorRoutes.Get("/detail/:id", handlers.GetSingleInstructor)
+
+	app.Use("*", middlewares.AuthUser)
 
 	// courses route
 	courseRoutes :=
@@ -48,8 +51,10 @@ func main() {
 	courseRoutes.Post("/", handlers.Add_new_course)
 	courseRoutes.Get("/", handlers.GetCoursesList)
 	courseRoutes.Get("/:id", handlers.GetSingleCourse)
-	courseRoutes.Get("/:id/full", handlers.GETFullCourse)
+	courseRoutes.Get("/:id/full", handlers.GetFullCourse)
 	courseRoutes.Patch("/:id", handlers.UpdateCourse)
+	courseRoutes.Patch("/:id/enroll", handlers.EnrollToCourse)
+	courseRoutes.Get("/list/mycourses", handlers.GetMyCourses)
 
 	// modules route
 	moduleRoutes := app.Group("/api/v1/modules", func(c *fiber.Ctx) error {
@@ -63,6 +68,7 @@ func main() {
 
 	// lessons route
 	lessonsRoutes := app.Group("/api/v1/lessons", func(c *fiber.Ctx) error {
+		// c.Locals("user", c.Locals("user"))
 		return c.Next()
 	})
 

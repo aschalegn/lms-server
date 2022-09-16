@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"teching_platform/api/db"
 	"teching_platform/models"
@@ -11,11 +12,6 @@ import (
 
 func Add_new_course(c *fiber.Ctx) error {
 	course := models.Course{}
-	// file, err := c.FormFile("image")
-	// if condition := err != nil; condition {
-	// 	fmt.Println(err)
-	// 	return c.Status(500).JSON(err)
-	// }
 	err := c.BodyParser(&course)
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
@@ -34,6 +30,7 @@ func GetCoursesList(c *fiber.Ctx) error {
 	courses := []models.Course{}
 	var from string
 	var limit string
+
 	if c.Query("from") != "" {
 		from = c.Query("from")
 	} else {
@@ -44,6 +41,7 @@ func GetCoursesList(c *fiber.Ctx) error {
 	} else {
 		limit = "20"
 	}
+
 	rows, err := db.DB.Query("SELECT * FROM courses OFFSET CAST($1 AS INTEGER) FETCH FIRST CAST($2 AS INTEGEr) ROWS ONLY", from, limit)
 	if err != nil {
 		fmt.Println(err)
@@ -58,11 +56,7 @@ func GetCoursesList(c *fiber.Ctx) error {
 		}
 		courses = append(courses, course)
 	}
-	c.Response().Header.Add("Access-Control-Expose-Headers", "Content-Range")
-	// contentRange := fmt.Sprintf("courses %d-%d/200", from, limit)
-	c.Set("Content-Range", "courses %d-%d/200")
 	return c.Status(200).JSON(courses)
-
 }
 
 func GetSingleCourse(c *fiber.Ctx) error {
@@ -88,6 +82,7 @@ func UpdateCourse(c *fiber.Ctx) error {
 	if err != nil {
 		c.Status(400)
 	}
+
 	course := models.Course{}
 	err = c.BodyParser(&course)
 	if err != nil {
@@ -102,75 +97,134 @@ func UpdateCourse(c *fiber.Ctx) error {
 	return c.Status(200).JSON(course)
 }
 
-func GETFullCourse(c *fiber.Ctx) error {
+func GetFullCourse(c *fiber.Ctx) error {
 	type FullCourse struct {
-		Course  models.Course   `json:"course"`
-		Modules []models.Module `json:"modules"`
-		Lessons []models.Lesson `json:"lessons"`
+		Course     models.Course   `json:"course"`
+		Modules    []models.Module `json:"modules"`
+		IsEnrolled bool            `json:"isEnrolled"`
 	}
 	fullCourse := FullCourse{}
-	module := models.Module{}
-	lesson := models.Lesson{}
+
 	course := models.Course{}
 
 	id := c.Params("id")
+	role := c.Query("role")
 	idInt, err := strconv.Atoi(id)
+	var user_id int
+	user := c.Locals("user")
+	if role == "student" {
+		user_id = int(user.(*models.Student).Id)
+	} else {
+		user_id = int(user.(*models.Instructor).Id)
+	}
 	if err != nil {
 		c.Status(400)
 	}
-	courseRows, err := db.DB.Query(`
-	SELECT * FROM courses
-	WHERE courses.id = $1`, idInt)
+
+	courseRows, err := db.DB.Query(`SELECT * FROM courses WHERE courses.id = $1`, idInt)
 	if err != nil {
 		c.Status(400)
 	}
 	defer courseRows.Close()
 	for courseRows.Next() {
-		err = courseRows.Scan(
-			&course.Id,
-			&course.Name,
-			&course.Description,
-			&course.Image, &course.Price,
-			&course.Duration,
-			&course.Defficulty,
-			&course.Category.Id,
-		)
+		err = courseRows.Scan(&course.Id, &course.Name, &course.Description, &course.Image, &course.Price, &course.Duration, &course.Defficulty, &course.Category.Id)
 		if err != nil {
 			fmt.Println(err)
 		}
 	}
 	fullCourse.Course = course
-	modulesRows, err := db.DB.Query(`
-	SELECT *
-	FROM modules
-	WHERE 
-		course = $1`, idInt)
+	modulesRows, err := db.DB.Query(`SELECT * FROM modules WHERE course = $1`, idInt)
 	if err != nil {
 		panic(err)
 	}
 
+	student_course, err := db.DB.Query(`SELECT EXISTS(select * from student_course WHERE course_id=$1 AND student_id=$2)`, idInt, user_id)
+	if err != nil {
+		panic(err)
+	}
+	defer student_course.Close()
+	for student_course.Next() {
+		student_course.Scan(&fullCourse.IsEnrolled)
+	}
 	defer modulesRows.Close()
+
 	for modulesRows.Next() {
+		module := models.Module{}
 		err = modulesRows.Scan(&module.Id, &module.Course.Id, &module.Name, &module.Description,
 			&module.Image, &module.Duration, &module.Created_at, &module.Updated_at, &module.Difficulty)
 		if err != nil {
 			panic(err)
 		}
-		fullCourse.Modules = append(fullCourse.Modules, module)
-		lessonsRows, err := db.DB.Query(`
-		SELECT * FROM lessons
-		WHERE module= $1`, module.Id)
+		lessonsRows, err := db.DB.Query(`SELECT * FROM lessons WHERE module=$1`, &module.Id)
 		if err != nil {
 			panic(err)
 		}
 		defer lessonsRows.Close()
+
 		for lessonsRows.Next() {
-			err = lessonsRows.Scan(&lesson.Id, &lesson.Title, &lesson.Duration, &lesson.Description, &lesson.Module, &lesson.Created_at, &lesson.Updated_at)
+			lesson := models.Lesson{}
+			err = lessonsRows.Scan(&lesson.Id, &lesson.Title, &lesson.Description, &lesson.Media, &lesson.Image, &lesson.Duration,
+				&lesson.Body, &lesson.Topic, &lesson.LessonType, &lesson.Module.Id, &lesson.Created_at, &lesson.Updated_at)
 			if err != nil {
 				fmt.Println(err)
 			}
-			module.Lessons = append(fullCourse.Lessons, lesson)
+			module.Lessons = append(module.Lessons, lesson)
 		}
+		fullCourse.Modules = append(fullCourse.Modules, module)
 	}
 	return c.Status(200).JSON(fullCourse)
+}
+
+func EnrollToCourse(c *fiber.Ctx) error {
+	id := c.Params("id")
+	student_id := c.Query("student_id")
+	studentIdInt, err := strconv.Atoi(student_id)
+	if err != nil {
+		return c.SendStatus(400)
+	}
+	course_id, err := strconv.Atoi(id)
+	if err != nil {
+		return c.SendStatus(400)
+	}
+
+	const query = `INSERT INTO student_course(student_id, course_id) VALUES ($1, $2)`
+	row, err := db.DB.Query(query, studentIdInt, course_id)
+	if err != nil {
+		return c.SendStatus(400)
+	}
+	defer row.Close()
+	return c.SendStatus(200)
+}
+
+func GetMyCourses(c *fiber.Ctx) error {
+	userId := c.Query("userId")
+	userIdInt, _ := strconv.Atoi(userId)
+	rows, err := db.DB.Query(
+		`SELECT * from student_course
+			 JOIN courses 
+				ON student_course.course_id = courses.id
+				AND student_course.student_id=$1
+		`,
+		userIdInt)
+	if err != nil {
+		panic(err)
+	}
+	defer rows.Close()
+	var courses []models.Course
+	course := models.Course{}
+	for rows.Next() {
+		rows.Scan(
+			&course.Id,
+			&course.Name,
+			&course.Description,
+			&course.Image,
+			&course.Price,
+			&course.Duration,
+			&course.Defficulty,
+			&course.Category.Id,
+		)
+		courses = append(courses, course)
+	}
+	log.Println(course)
+	return c.Status(200).JSON(courses)
 }

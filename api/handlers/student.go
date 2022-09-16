@@ -28,7 +28,7 @@ func AddNewStudent(c *fiber.Ctx) error {
 	}
 	defer newStuden.Close()
 	newStuden.Scan(&student)
-	token, err := internals.GanerateToken(string(student.Email))
+	token, err := internals.GanerateToken(student.Email)
 	if err != nil {
 		panic(err)
 	}
@@ -39,7 +39,6 @@ func LogInStudent(c *fiber.Ctx) error {
 	email := c.Query("email")
 	password := c.Query("password")
 	student := models.Student{}
-	fmt.Println(email, password)
 	rows, err := db.DB.Query("SELECT * FROM students WHERE email = $1", email)
 	if err != nil {
 		fmt.Println(err)
@@ -58,7 +57,7 @@ func LogInStudent(c *fiber.Ctx) error {
 		if err != nil {
 			fmt.Println(err)
 		}
-		return c.Status(200).JSON(fiber.Map{"user": student, "token": token})
+		return c.Status(200).JSON(fiber.Map{"user": student, "token": token, "role": "student"})
 	}
 	return c.Status(400).SendString("email or password is incorrect")
 }
@@ -115,27 +114,4 @@ func UpdateStudent(c *fiber.Ctx) error {
 
 func DeleteStudent(c *fiber.Ctx) error {
 	return nil
-}
-
-func GetStudentCourses(c *fiber.Ctx) error {
-	return nil
-}
-
-func EnrollToCourse(c *fiber.Ctx) error {
-	params := c.Params("id")
-	id, err := strconv.Atoi(params)
-	if err != nil {
-		return c.SendStatus(400)
-	}
-	course_id := c.Body()
-	const query = `INSERT INTO student_courses(student_id, course_id) VALUES ($1, $2)`
-	row, err := db.DB.Query(query, id, course_id)
-	if err != nil {
-		return c.SendStatus(400)
-	}
-	defer row.Close()
-	row.Scan()
-	fmt.Println(row)
-	return c.SendStatus(200)
-	// return nil
 }

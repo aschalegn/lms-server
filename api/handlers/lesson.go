@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"strconv"
 	"teching_platform/api/db"
 	"teching_platform/models"
@@ -19,15 +18,13 @@ func AddNewLesson(c *fiber.Ctx) error {
 	}
 	jsonObj, err := json.Marshal(lesson.Media)
 	if err != nil {
-		// panic()
-		log.Println(err)
+		panic(err)
 	}
 	if err = db.DB.QueryRow("INSERT INTO lessons (title, description, duration, module, media) VALUES ($1, $2, $3, $4, $5) RETURNING id",
 		lesson.Title, lesson.Description, lesson.Duration, &lesson.Module.Id, jsonObj).Scan(&lesson.Id); err != nil {
 		fmt.Println(err)
 	}
-	// newLesson.Scan(&lesson)
-	return c.Status(200).SendString(",sdnckjbdk")
+	return c.Status(200).JSON(lesson)
 }
 
 func GetLessonsList(c *fiber.Ctx) error {

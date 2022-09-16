@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"strings"
 	"teching_platform/api/db"
 	internals "teching_platform/internal"
 	"teching_platform/models"
@@ -11,15 +12,15 @@ import (
 
 func GetUserAtFirst(c *fiber.Ctx) error {
 	role := c.Params("role")
-
 	token := c.Get("Authorization")
 	if token == "" {
 		return c.Status(401).SendString("unauthorized")
 	}
+	tokenStr := strings.Split(token, " ")[1]
 	student := models.Student{}
 	instructor := models.Instructor{}
 
-	if email, err := internals.ParseJwt(token); err == nil {
+	if email, err := internals.ParseJwt(tokenStr); err == nil {
 		switch role {
 		case "student":
 			if rows, err := db.DB.Query("SELECT * FROM students WHERE email = $1 Limit 1", email); err == nil {
@@ -30,14 +31,14 @@ func GetUserAtFirst(c *fiber.Ctx) error {
 						&student.Last_name, &student.Email,
 						&student.Phone, &student.Address,
 						&student.Password, &student.Image, &student.Created_at, &student.Updated_at)
-				}
-				if err != nil {
-					fmt.Println(err)
+					if err != nil {
+						fmt.Println(err)
+					}
 				}
 				return c.Status(200).JSON(student)
 			}
 
-		case "techer":
+		case "instructor":
 			rows, err := db.DB.Query("SELECT * FROM instructors WHERE email = $1 Limit 1", token)
 			if err != nil {
 				fmt.Println(err)

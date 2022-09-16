@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/dgrijalva/jwt-go"
-	"github.com/gofiber/fiber/v2"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -58,14 +57,4 @@ func ParseJwt(tokenString string) (string, error) {
 		return claims["sub"].(string), nil
 	}
 	return "", err
-}
-
-func AuthUser(c *fiber.Ctx) error {
-	token := c.Get("Authorization")
-	if email, err := ParseJwt(token); err != nil {
-		return c.Status(401).SendString("unauthorized")
-	} else {
-		c.Locals("email", email)
-		return c.Next()
-	}
 }

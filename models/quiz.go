@@ -1,16 +1,58 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+type QuetionType string
+
+const (
+	Code            QuetionType = "code"
+	Option          QuetionType = "options"
+	Blank           QuetionType = "text"
+	MultipleOptions QuetionType = "multipleOptions"
+)
+
+type QOption struct {
+	*gorm.Model
+	Id        uint   `json:"id"`
+	Answer    string `json:"answer"`
+	Text      string `json:"text"`
+	IsTrue    bool   `json:"isTrue"`
+	Explain   string `json:"explain"`
+	File      Media  `json:"file" gorm:"-"`
+	QuetionID uint   `json:"quetionID"`
+}
+
+type Quetion struct {
+	*gorm.Model
+	Id       int         `json:"id" gorm:"primaryKey"`
+	Title    string      `json:"title"`
+	File     Media       `json:"file" gorm:"-"`
+	Type     QuetionType `json:"type" gorm:"type:text"`
+	IsActive bool        `json:"iaActive"`
+	Score    *uint8      `json:"score"`
+	Options  []QOption   `json:"options"`
+	Comment  *string     `json:"comment"`
+	Duration []uint      `json:"duration" gorm:"type:text[]"`
+	Quizs    []Quiz      `json:"quizs" gorm:"many2many:quetion_quiz;constraint:OnUpdate:CASCADE;"`
+	Answer   []string    `json:"answer" gorm:"type:text[]"`
+}
 
 type Quiz struct {
-	Id          int64   `json:"id"`
-	Title       string  `json:"title"`
-	Description string  `json:"description"`
-	Media       string  `json:"media"`
-	Duration    float64 `json:"duration"`
-	// Lesson      Lesson  `json:"lesson"`
-	Topic      string    `json:"topic"`
-	Body       string    `json:"body"`
-	Created_at time.Time `json:"created_at"`
-	Updated_at time.Time `json:"updated_at"`
+	*gorm.Model
+	Id                  int       `json:"id" gorm:"primaryKey"`
+	Title               string    `json:"title"`
+	Description         string    `json:"description"`
+	Comment             string    `json:"comment"`
+	Quetions            []Quetion `json:"quetions" gorm:"many2many:quetion_quiz;constraint:OnUpdate:CASCADE;"`
+	IsActive            bool      `json:"iaActive"`
+	WithMark            bool      `json:"withMark"`
+	Image               *string   `json:"image"`
+	Asstimeted_duration []uint8   `json:"duration" gorm:"type:text[]"`
+	Topic               *string   `json:"topic"`
+	Created_at          time.Time `json:"created_at"`
+	Updated_at          time.Time `json:"updated_at"`
 }

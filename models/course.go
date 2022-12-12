@@ -1,19 +1,27 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type Course struct {
-	Id          *int         `json:"id"`
-	Name        string       `json:"name"`
-	Description string       `json:"description"`
-	Image       *string      `json:"image"`
-	Price       float64      `json:"price"`
-	Duration    float64      `json:"duration"`
-	IntroVideo  *string      `json:"introVideo"`
-	Defficulty  *int         `json:"defficulty"`
-	Category    Category     `json:"category"`
-	Instructors []Instructor `json:"instructor"`
-	Students    []Student    `json:"students"`
-	Created_at  time.Time    `json:"created_at"`
-	Updated_at  time.Time    `json:"updated_at"`
+	gorm.Model
+	Id          *int          `json:"id" gorm:"primaryKey"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Summary     *string       `json:"summary"`
+	Image       *Media        `json:"image" gorm:"-"`
+	Price       float64       `json:"price"`
+	Duration    float64       `json:"duration"`
+	IntroVideo  *string       `json:"introVideo"`
+	Defficulty  *int          `json:"defficulty"`
+	Modules     []*Module     `json:"modules" gorm:"foreignKey:course"`
+	Assigments  []*Assigment  `json:"assigments" gorm:"foreignKey:course"`
+	Categories  []*Category   `json:"categories" gorm:"many2many:categories_courses"`
+	Instructors []*Instructor `json:"instructor" gorm:"many2many:course_instructors"`
+	Students    []*Student    `json:"students" gorm:"many2many:student_course"`
+	Created_at  time.Time     `json:"created_at"`
+	Updated_at  time.Time     `json:"updated_at"`
 }

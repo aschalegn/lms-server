@@ -3,36 +3,49 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"log"
+	"os"
+	"strconv"
+	"teching_platform/models"
 
+	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
-)
-
-const (
-	host     = "localhost"
-	port     = 5432
-	user     = "postgres"
-	password = "As132le132"
-	dbname   = "lms"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 var (
-	psqlInfo = fmt.Sprintf("host=%s port=%d user=%s "+
-		"password=%s dbname=%s sslmode=disable",
-		host,
-		port,
-		user,
-		password,
-		dbname)
-	DB *sql.DB
+	DB     *sql.DB
+	GormDB *gorm.DB
 )
 
 func ConnectToDB() {
+	godotenv.Load()
+	host := os.Getenv("POSTGRES_HOST")
+	port := os.Getenv("POSTGRES_PORT")
+	user := os.Getenv("POSTGRES_USER")
+	password := os.Getenv("POSTGRES_PASSWORD")
+	dbname := os.Getenv("POSTGRES_DB")
+	portInt, err := strconv.Atoi(port)
+
+	if err != nil {
+		panic(err)
+	}
+
+	psqlInfo := fmt.Sprintf("host=%s port=%d user=%s "+
+		"password=%s dbname=%s sslmode=disable",
+		host,
+		portInt,
+		user,
+		password,
+		dbname)
 	db,
 		err := sql.Open("postgres",
 		psqlInfo)
 	if err != nil {
 		fmt.Println("Error connecting to database",
 			err)
+		panic(err)
 	} else {
 		fmt.Println("db connected")
 		DB = db
@@ -53,7 +66,8 @@ func ConnectToDB() {
 			id SERIAL PRIMARY KEY, 
 			name VARCHAR(255), 
 			category INTEGER,
-			description VARCHAR(255), 
+			description VARCHAR(255),
+			summary VARCHAR(255),
 			image VARCHAR(255),
 			difficulty INTEGER,
 			price FLOAT, 
@@ -157,6 +171,9 @@ func ConnectToDB() {
 			topic VARCHAR(50),
 			type VARCHAR(50),
 			module INTEGER,
+			isCompleted BOOLEAN DEFAULT false,
+			isVisited BOOLEAN DEFAULT false,
+			startedAt TIMESTAMP NOT NULL DEFAULT NOW(),
 			CONSTRAINT lessons_module_pkey FOREIGN KEY (module) REFERENCES modules(id) ON DELETE CASCADE,
 			created_at TIMESTAMP NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -209,4 +226,47 @@ func ConnectToDB() {
 			panic(err)
 		}
 	}
+}
+
+func Init() *gorm.DB {
+	godotenv.Load()
+	host := os.Getenv("POSTGRES_HOST")
+	port := os.Getenv("POSTGRES_PORT")
+	user := os.Getenv("POSTGRES_USER")
+	password := os.Getenv("POSTGRES_PASSWORD")
+	dbname := os.Getenv("POSTGRES_DB")
+
+	portInt, err := strconv.Atoi(port)
+
+	if err != nil {
+		panic(err)
+	}
+
+	dbURL := fmt.Sprintf("host=%s port=%d user=%s "+
+		"password=%s dbname=%s sslmode=disable",
+		host,
+		portInt,
+		user,
+		password,
+		dbname)
+	db, err := gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+	if err != nil {
+		log.Fatalln(err)
+	}
+
+	db.AutoMigrate(
+		models.Instructor{},
+		models.Student{},
+		models.Category{},
+		models.Lesson{},
+		models.Module{},
+		models.Assigment{},
+		&models.Quiz{},
+		&models.Quetion{},
+		models.Course{},
+		models.QOption{},
+		&models.Media{},
+	)
+	GormDB = db
+	return db
 }

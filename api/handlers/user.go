@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"strings"
 	"teching_platform/api/db"
 	internals "teching_platform/internal"
@@ -12,45 +11,31 @@ import (
 
 func GetUserAtFirst(c *fiber.Ctx) error {
 	role := c.Params("role")
+	student := models.Student{}
+	instructor := models.Instructor{}
 	token := c.Get("Authorization")
 	if token == "" {
 		return c.Status(401).SendString("unauthorized")
 	}
+
 	tokenStr := strings.Split(token, " ")[1]
-	student := models.Student{}
-	instructor := models.Instructor{}
 
 	if email, err := internals.ParseJwt(tokenStr); err == nil {
 		switch role {
 		case "student":
-			if rows, err := db.DB.Query("SELECT * FROM students WHERE email = $1 Limit 1", email); err == nil {
-				defer rows.Close()
-				for rows.Next() {
-					err = rows.Scan(
-						&student.Id, &student.First_name,
-						&student.Last_name, &student.Email,
-						&student.Phone, &student.Address,
-						&student.Password, &student.Image, &student.Created_at, &student.Updated_at)
-					if err != nil {
-						fmt.Println(err)
-					}
-				}
+			err = db.GormDB.Model(student).Where("email=?", email).First(&student).Error
+			if err == nil {
 				return c.Status(200).JSON(student)
+			} else {
+				return c.Status(401).SendString("Unautorized")
 			}
-
 		case "instructor":
-			rows, err := db.DB.Query("SELECT * FROM instructors WHERE email = $1 Limit 1", token)
-			if err != nil {
-				fmt.Println(err)
+			err = db.GormDB.Model(instructor).Where("email=?", email).First(&instructor).Error
+			if err == nil {
+				return c.Status(200).JSON(instructor)
+			} else {
+				return c.Status(401).SendString("Unautorized")
 			}
-			defer rows.Close()
-			for rows.Next() {
-				rows.Scan(&instructor.Id, &instructor.First_name,
-					&instructor.Last_name, &instructor.Email,
-					&instructor.Phone, &instructor.Address,
-					&instructor.Password, &instructor.Image, &instructor.Created_at, &instructor.Updated_at)
-			}
-			return c.JSON(instructor)
 		}
 	}
 	return c.Status(401).SendString("UnAuthorized")

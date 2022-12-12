@@ -1,9 +1,14 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type Message struct {
-	Id         int       `json:"id"`
+	gorm.Model
+	Id         int       `json:"id" gorm:"primaryKey"`
 	User       *Student  `json:"user"`
 	Body       string    `json:"body"`
 	Topic      *string   `json:"topic"`

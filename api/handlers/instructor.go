@@ -16,16 +16,9 @@ func AddNewInstructor(c *fiber.Ctx) error {
 	if err != nil {
 		fmt.Println(err)
 	}
-	row, err := db.DB.Query("INSERT INTO instructors(first_name, last_name, email, phone, password) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-		instructor.First_name, instructor.Last_name, instructor.Email,
-		instructor.Phone, instructor.Password)
+	err = db.GormDB.Model(instructor).Create(&instructor).Error
 	if err != nil {
-		panic(err)
 		fmt.Println(err)
-	}
-	defer row.Close()
-	for row.Next() {
-		row.Scan(&instructor.Id)
 	}
 	token, err := internals.GanerateToken(instructor.Email)
 	if err != nil {
@@ -44,19 +37,10 @@ func LogInInstructor(c *fiber.Ctx) error {
 	email := c.Query("email")
 	password := c.Query("password")
 	instructor := models.Instructor{}
-	rows, err := db.DB.Query("SELECT * FROM instructors WHERE email = $1 Limit 1", email)
+	err := db.GormDB.Model(instructor).Where("email=?", email).First(&instructor).Error
 	if err != nil {
 		fmt.Println(err)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		err := rows.Scan(&instructor.Id, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Password, &instructor.Address,
-			&instructor.Phone, &instructor.Image, &instructor.Created_at, &instructor.Updated_at)
-		if err != nil {
-			fmt.Println(err)
-		}
-	}
-
 	if instructor.Password == password {
 		token, err := internals.GanerateToken(instructor.Email)
 		if err != nil {

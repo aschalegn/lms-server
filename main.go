@@ -14,23 +14,27 @@ import (
 func main() {
 	fmt.Println("app started")
 	app := fiber.New()
-	db.ConnectToDB()
+	db.Init()
 	app.Use(cors.New(cors.Config{
 		AllowCredentials: true,
+		AllowMethods:     "GET,POST,HEAD,PUT,DELETE,PATCH",
 	}))
-
 	app.Get("/api/v1/user/:role", handlers.GetUserAtFirst)
+	createRoutes(app)
+	log.Fatal(app.Listen("localhost:2000"))
+}
 
+func createRoutes(app *fiber.App) {
 	// students route
 	studentRoutes :=
 		app.Group("/api/v1/students", func(c *fiber.Ctx) error {
-			// c.Locals("user", c.Locals("user"))
 			return c.Next()
 		})
 	studentRoutes.Post("/", handlers.AddNewStudent)
 	studentRoutes.Get("/", handlers.GetStudentsList)
+	studentRoutes.Get("/", handlers.GetStudentsList)
 	studentRoutes.Get("/login", handlers.LogInStudent)
-	studentRoutes.Get("/detail/:id", handlers.GetSinglestudent)
+	studentRoutes.Get("/:id", handlers.GetSinglestudent)
 
 	// instructor route
 	instructorRoutes := app.Group("/api/v1/instructors", func(c *fiber.Ctx) error {
@@ -68,7 +72,6 @@ func main() {
 
 	// lessons route
 	lessonsRoutes := app.Group("/api/v1/lessons", func(c *fiber.Ctx) error {
-		// c.Locals("user", c.Locals("user"))
 		return c.Next()
 	})
 
@@ -77,5 +80,35 @@ func main() {
 	lessonsRoutes.Get("/:id", handlers.GetSingleLesson)
 	lessonsRoutes.Patch("/:id", handlers.UpdateLesson)
 
-	log.Fatal(app.Listen("localhost:2000"))
+	// Assigments route
+	assigmentsRoutes := app.Group("/api/v1/assigments", func(c *fiber.Ctx) error {
+		return c.Next()
+	})
+
+	assigmentsRoutes.Post("/", handlers.AddNewAssigment)
+	assigmentsRoutes.Get("/", handlers.GetAssigmentsList)
+	assigmentsRoutes.Get("/:id", handlers.GetSingleAssigment)
+	assigmentsRoutes.Patch("/:id", handlers.UpdateAssigment)
+
+	// Quetions route
+	quetionsRoutes := app.Group("/api/v1/quetions", func(c *fiber.Ctx) error {
+		return c.Next()
+	})
+
+	quetionsRoutes.Post("/", handlers.AddNewQuetion)
+	quetionsRoutes.Get("/", handlers.GetAllQuetions)
+	quetionsRoutes.Get("/:id", handlers.GetQuetion)
+	quetionsRoutes.Patch("/:id", handlers.UpdateQuetion)
+	quetionsRoutes.Delete("/:id", handlers.DeleteQuetion)
+
+	// Quizs route
+	quizsRoutes := app.Group("/api/v1/quizs", func(c *fiber.Ctx) error {
+		return c.Next()
+	})
+
+	quizsRoutes.Post("/", handlers.AddNewQuiz)
+	quizsRoutes.Get("/", handlers.GetAllQuizs)
+	quizsRoutes.Get("/:id", handlers.GetQuiz)
+	quizsRoutes.Patch("/:id", handlers.UpdateQuiz)
+	quizsRoutes.Delete("/:id", handlers.DeleteQuiz)
 }

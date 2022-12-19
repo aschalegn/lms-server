@@ -1,11 +1,15 @@
 package models
 
-import "gorm.io/gorm"
+import (
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
 
 type Address struct {
 	gorm.Model
-	City    *string `json:"city"`
-	State   *string `json:"state"`
-	Zip     *string `json:"zip"`
-	Country *string `json:"country"`
+	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	City    *string   `json:"city"`
+	State   *string   `json:"state"`
+	Zip     *string   `json:"zip"`
+	Country *string   `json:"country"`
 }

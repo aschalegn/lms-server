@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Lesson struct {
 	gorm.Model
 	Id          int              `json:"id" gorm:"primaryKey"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid"`
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`
 	Description *string          `json:"description"`
@@ -19,16 +21,10 @@ type Lesson struct {
 	StartedAt   *time.Time       `json:"startedAt"`
 	LessonType  *string          `json:"type"`
 	Module      uint             `json:"module"`
-	// Category    Category         `json:"category"`
-	Order      int       `json:"order"`
-	Topic      *string   `json:"topic"`
-	Body       *string   `json:"body"`
-	Quizes     []Quiz    `json:"quizes" gorm:"many2many:lesson_quizs" `
-	Created_at time.Time `json:"created_at"`
-	Updated_at time.Time `json:"updated_at"`
+	Order       int              `json:"order"`
+	Topic       *string          `json:"topic"`
+	Body        *string          `json:"body"`
+	Quizes      []Quiz           `json:"quizes" gorm:"many2many:lesson_quizs" `
+	Created_at  time.Time        `json:"created_at"`
+	Updated_at  time.Time        `json:"updated_at"`
 }
-
-// func (l *Lesson) Get() ([]Lesson, error) {
-// 	// lessons := Lesson{}
-// 	// return [Lesson]
-// }

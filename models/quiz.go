@@ -3,6 +3,7 @@ package models
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -29,6 +30,7 @@ type QOption struct {
 type Quetion struct {
 	*gorm.Model
 	Id       int         `json:"id" gorm:"primaryKey"`
+	Uuid     uuid.UUID   `json:"uuid" gorm:"type:uuid"`
 	Title    string      `json:"title"`
 	File     Media       `json:"file" gorm:"-"`
 	Type     QuetionType `json:"type" gorm:"type:text"`
@@ -44,6 +46,7 @@ type Quetion struct {
 type Quiz struct {
 	*gorm.Model
 	Id                  int       `json:"id" gorm:"primaryKey"`
+	Uuid                uuid.UUID `json:"uuid" gorm:"type:uuid"`
 	Title               string    `json:"title"`
 	Description         string    `json:"description"`
 	Comment             string    `json:"comment"`

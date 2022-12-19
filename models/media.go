@@ -1,6 +1,9 @@
 package models
 
-import "gorm.io/gorm"
+import (
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
 
 type Type string
 
@@ -15,8 +18,9 @@ const (
 )
 
 type Media struct {
-	// Title *string `josn:"title"`
 	gorm.Model
-	Src  *string `json:"src"`
-	Type *Type   `json:"type"`
+	Title *string   `josn:"title"`
+	Uuid  uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Src   *string   `json:"src"`
+	Type  *Type     `json:"type"`
 }

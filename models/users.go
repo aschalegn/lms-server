@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -14,6 +15,7 @@ type Auth interface {
 type Student struct {
 	gorm.Model
 	Id          int64            `json:"id" gorm:"primaryKey"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid"`
 	First_name  string           `json:"first_name"`
 	Last_name   string           `json:"last_name"`
 	Email       string           `json:"email" gorm:"UNIQUE" `
@@ -31,6 +33,7 @@ type Student struct {
 type Instructor struct {
 	gorm.Model
 	Id         int64            `json:"id" gorm:"primaryKey"`
+	Uuid       uuid.UUID        `json:"uuid" gorm:"type:uuid"`
 	First_name string           `json:"first_name"`
 	Last_name  string           `json:"last_name"`
 	Email      string           `json:"email" gorm:"UNIQUE"`
@@ -44,3 +47,7 @@ type Instructor struct {
 	Students   []*Student       `json:"students" gorm:"many2many:instructors_students"`
 	Courses    []*Course        `json:"courses" gorm:"many2many:student_course"`
 }
+
+// func logIn() {
+
+// }

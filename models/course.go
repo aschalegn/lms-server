@@ -3,12 +3,14 @@ package models
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Course struct {
 	gorm.Model
 	Id          *int          `json:"id" gorm:"primaryKey"`
+	Uuid        uuid.UUID     `json:"uuid" gorm:"type:uuid"`
 	Name        string        `json:"name"`
 	Description string        `json:"description"`
 	Summary     *string       `json:"summary"`

@@ -21,6 +21,6 @@ type Media struct {
 	gorm.Model
 	Title *string   `josn:"title"`
 	Uuid  uuid.UUID `json:"uuid" gorm:"type:uuid"`
-	Src   *string   `json:"src"`
+	Src   string    `json:"src"`
 	Type  *Type     `json:"type"`
 }

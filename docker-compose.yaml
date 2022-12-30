@@ -1,0 +1,37 @@
+version: 3;
+
+services:
+  database:
+    image: postgres:latest
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_HOST="localhost"
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER="postgres"
+      - POSTGRES_PASSWORD="As132le132"
+      - POSTGRES_DB="lms"
+    # volumes:
+    #   - ./data:/var/lib/postgresql/data
+  api:
+    build: ./server
+    ports:
+      - 2000:2000
+
+  # client:
+  #   build: ./front_emd
+   
+    environment:
+      - POSTGRES_HOST=database
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER="postgres"
+      - POSTGRES_PASSWORD="As132le132"
+      - POSTGRES_DB="lms"
+  nginx:
+    build: ./nginx
+    ports:
+      - 80:80
+    depends_on:
+      - api
+    extra_hosts:
+      - "host.docker.internal:172.31.224.1"

@@ -19,6 +19,9 @@ func main() {
 		AllowCredentials: true,
 		AllowMethods:     "GET,POST,HEAD,PUT,DELETE,PATCH",
 	}))
+	app.Get("/api/v1/test", func(c *fiber.Ctx) error {
+		return c.Status(200).JSON("it works")
+	})
 	app.Get("/api/v1/user/:role", handlers.GetUserAtFirst)
 	createRoutes(app)
 	log.Fatal(app.Listen("localhost:2000"))
@@ -111,4 +114,12 @@ func createRoutes(app *fiber.App) {
 	quizsRoutes.Get("/:id", handlers.GetQuiz)
 	quizsRoutes.Patch("/:id", handlers.UpdateQuiz)
 	quizsRoutes.Delete("/:id", handlers.DeleteQuiz)
+
+	mediaRoutes := app.Group("/api/v1/media", func(c *fiber.Ctx) error {
+		return c.Next()
+	})
+
+	mediaRoutes.Post("/", handlers.UploadFile)
+	// mediaRoutes.Get("/", handlers.GetAllQuizs)
+	// mediaRoutes.Get("/:id", handlers.GetQuiz)
 }

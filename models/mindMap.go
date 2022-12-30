@@ -1,0 +1,12 @@
+package models
+
+import "github.com/google/uuid"
+
+type Node struct {
+	ID        int       `json:"id"`
+	UUID      uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Title     int       `json:"title"`
+	Data      string    `json:"data"`
+	Parent    *Node     `json:"parent"`
+	Cchildren *Node     `json:"children"`
+}

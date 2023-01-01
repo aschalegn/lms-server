@@ -8,6 +8,13 @@ import (
 	"gorm.io/gorm"
 )
 
+type Block struct {
+	gorm.Model
+	Id    int       `json:"id" gorm:"primaryKey"`
+	Uuid  uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Title string    `json:"title"`
+}
+
 type Lesson struct {
 	gorm.Model
 	Id          int              `json:"id" gorm:"primaryKey"`

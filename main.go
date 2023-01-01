@@ -120,6 +120,4 @@ func createRoutes(app *fiber.App) {
 	})
 
 	mediaRoutes.Post("/", handlers.UploadFile)
-	// mediaRoutes.Get("/", handlers.GetAllQuizs)
-	// mediaRoutes.Get("/:id", handlers.GetQuiz)
 }

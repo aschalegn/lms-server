@@ -12,6 +12,7 @@ import (
 
 func AuthUser(c *fiber.Ctx) error {
 	token := c.Get("Authorization")
+
 	tokenStr := strings.Split(token, " ")[1]
 	role := c.Query("role")
 	email, err := internals.ParseJwt(tokenStr)

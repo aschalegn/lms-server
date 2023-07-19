@@ -115,11 +115,13 @@ func EnrollToCourse(c *fiber.Ctx) error {
 func GetMyCourses(c *fiber.Ctx) error {
 	student_id := c.Query("userId")
 	courses := []models.Course{}
-	userIdInt, _ := strconv.Atoi(student_id)
-	fmt.Println(userIdInt)
-	err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("students.id=?", userIdInt).Group("courses.id").Preload("Courses").Find(&courses).Error
+	studentIdInt, _ := strconv.Atoi(student_id)
+	// fmt.Println(studentIdInt)
+	// .Group("courses.id")
+	err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("students.id=?", studentIdInt).Preload("Courses").Find(&courses).Error
 	if err != nil {
 		fmt.Println(err.Error())
 	}
+	fmt.Println(courses)
 	return c.Status(200).JSON(courses)
 }

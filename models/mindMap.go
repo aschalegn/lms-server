@@ -1,6 +1,8 @@
 package models
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+)
 
 type Node struct {
 	ID        int       `json:"id"`
@@ -9,4 +11,12 @@ type Node struct {
 	Data      string    `json:"data"`
 	Parent    *Node     `json:"parent"`
 	Cchildren *Node     `json:"children"`
+}
+
+type MindMap struct {
+	ID          int       `json:"id"`
+	UUID        uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Title       string    `json:"name"`
+	Nodes       []Node    `json:"owner"`
+	Description string    `json:"description"`
 }

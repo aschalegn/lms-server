@@ -16,7 +16,7 @@ type Module struct {
 	Image       *string   `json:"image"`
 	Duration    float64   `json:"duration"`
 	Course      uint      `json:"course"`
-	Difficulty  *int      `json:"difficulty"`
+	Difficulty  int       `json:"difficulty"`
 	Order       *int      `json:"order"`
 	Lessons     []Lesson  `json:"lessons" gorm:"many2many:lesson_quizs"`
 	Created_at  time.Time `json:"created_at"`

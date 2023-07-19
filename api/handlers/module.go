@@ -17,6 +17,7 @@ func AddNewModule(c *fiber.Ctx) error {
 		fmt.Println(err)
 		return c.Status(500).SendString(err.Error())
 	}
+	fmt.Println(module)
 	err = db.GormDB.Create(&module).Error
 	if err != nil {
 		fmt.Println(err)

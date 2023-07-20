@@ -1,0 +1,27 @@
+{
+    "sqltools.connections": [
+        {
+            "oracleOptions": {
+                "autoCommit": false,
+                "lowerCase": false
+            },
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 1521,
+            "driver": "Oracle",
+            "name": "ORACLE SQL DOCKER",
+            "password": "oracle",
+            "username": "ot",
+            "database": "tsetPDB"
+        },
+        {
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "postgress lms",
+            "database": "lms",
+            "username": "postgres"
+        }
+    ]
+}

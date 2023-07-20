@@ -56,7 +56,6 @@ func GetSingleCourse(c *fiber.Ctx) error {
 		c.Status(400)
 	}
 	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", idInt).First(&course)
-
 	return c.Status(200).JSON(course)
 }
 
@@ -86,8 +85,7 @@ func GetFullCourse(c *fiber.Ctx) error {
 	if err != nil {
 		c.Status(400)
 	}
-	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", idInt).First(&course)
-
+	db.GormDB.Model(&course).Preload("Categories").Preload("Modules").Preload("Instructors").Where("id = ?", idInt).First(&course)
 	return c.Status(200).JSON(course)
 }
 

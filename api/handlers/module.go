@@ -17,7 +17,6 @@ func AddNewModule(c *fiber.Ctx) error {
 		fmt.Println(err)
 		return c.Status(500).SendString(err.Error())
 	}
-	fmt.Println(module)
 	err = db.GormDB.Create(&module).Error
 	if err != nil {
 		fmt.Println(err)
@@ -29,7 +28,7 @@ func GetModulesList(c *fiber.Ctx) error {
 	modules := []models.Module{}
 	courseID := c.Query("course_id")
 	var from int
-	var limit int
+	limit := 20
 	if c.Query("from") != "" {
 		fromInt, err := strconv.Atoi(c.Query("from"))
 		if err != nil {
@@ -44,9 +43,7 @@ func GetModulesList(c *fiber.Ctx) error {
 		}
 		limit = limitInt
 	}
-	db.GormDB.Model(&modules).Preload("lessons").Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
-	c.Response().Header.Add("Access-Control-Expose-Headers", "Content-Range")
-	c.Set("Content-Range", "modules %d-%d/200")
+	db.GormDB.Model(&modules).Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
 	return c.Status(200).JSON(modules)
 
 }
@@ -54,7 +51,11 @@ func GetModulesList(c *fiber.Ctx) error {
 func GetSingleModule(c *fiber.Ctx) error {
 	module := models.Module{}
 	id := c.Params("id")
-	db.GormDB.Model(&module).Preload("lessons").Where("id= ?", id).First(&module)
+	idInt, err := strconv.Atoi(id)
+	if err != nil {
+		panic(err)
+	}
+	db.GormDB.Model(&module).Preload("Lessons").Where("id= ?", idInt).First(&module)
 	return c.Status(200).JSON(module)
 }
 

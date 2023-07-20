@@ -18,7 +18,7 @@ type Module struct {
 	Course      uint      `json:"course"`
 	Difficulty  int       `json:"difficulty"`
 	Order       *int      `json:"order"`
-	Lessons     []Lesson  `json:"lessons" gorm:"many2many:lesson_quizs"`
+	Lessons     []Lesson  `json:"lessons" gorm:"foreignKey:module"`
 	Created_at  time.Time `json:"created_at"`
 	Updated_at  time.Time `json:"updated_at"`
 	IsCompleted bool      `json:"isCompleted"`

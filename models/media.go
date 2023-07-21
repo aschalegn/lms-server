@@ -5,6 +5,11 @@ import (
 	"gorm.io/gorm"
 )
 
+type MediaOwner struct {
+	Instructor Instructor
+	Student    Student
+}
+
 type Type string
 
 const (
@@ -19,8 +24,12 @@ const (
 
 type Media struct {
 	gorm.Model
-	Title *string   `josn:"title"`
-	Uuid  uuid.UUID `json:"uuid" gorm:"type:uuid"`
-	Src   string    `json:"src"`
-	Type  *Type     `json:"type"`
+	Title          string        `form:"title" json:"title"`
+	Uuid           uuid.UUID     `form:"uuid" json:"uuid"`
+	Src            string        `form:"file" json:"src"`
+	Type           Type          `form:"type" json:"type"`
+	OwnerId        int           `form:"owner" json:"owner_id"`
+	Owner          *Instructor   `form:"owner" json:"owner" gorm:"foreignKey:OwnerId"`
+	OrganizationId *int          `form:"owner" json:"organizationId"`
+	Organization   *Organization `form:"organization" json:"organization"  gorm:"foreignKey: OrganizationId"`
 }

@@ -23,7 +23,7 @@ type User interface {
 type Student struct {
 	gorm.Model
 	Id          int64            `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
 	Type        USERTYPE         `json:"type"`
 	First_name  string           `json:"first_name"`
 	Last_name   string           `json:"last_name"`
@@ -41,27 +41,28 @@ type Student struct {
 
 type Instructor struct {
 	gorm.Model
-	Id         int64            `json:"id" gorm:"primaryKey"`
-	Uuid       uuid.UUID        `json:"uuid" gorm:"type:uuid"`
-	Type       USERTYPE         `json:"type"`
-	First_name string           `json:"first_name"`
-	Last_name  string           `json:"last_name"`
-	Email      string           `json:"email" gorm:"UNIQUE"`
-	Password   string           `json:"password"`
-	Phone      string           `json:"phone"`
-	Address    *json.RawMessage `json:"address" gorm:"type:jsonb"`
-	Image      *Media           `json:"image" gorm:"-"`
-	Created_at time.Time        `json:"created_at"`
-	Updated_at time.Time        `json:"updated_at"`
-	Birthday   string           `json:"birthday"`
-	Students   []*Student       `json:"students" gorm:"many2many:instructors_students"`
-	Courses    []*Course        `json:"courses" gorm:"many2many:student_course"`
+	ID           int64            `json:"id" gorm:"primaryKey"`
+	Uuid         uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	Type         USERTYPE         `json:"type"`
+	First_name   string           `json:"first_name"`
+	Last_name    string           `json:"last_name"`
+	Email        string           `json:"email" gorm:"UNIQUE"`
+	Password     string           `json:"password"`
+	Phone        string           `json:"phone"`
+	Address      *json.RawMessage `json:"address" gorm:"type:jsonb"`
+	Image        *Media           `json:"image" gorm:"-"`
+	Created_at   time.Time        `json:"created_at"`
+	Updated_at   time.Time        `json:"updated_at"`
+	Birthday     string           `json:"birthday"`
+	Students     []*Student       `json:"students" gorm:"many2many:instructors_students"`
+	Courses      []*Course        `json:"courses" gorm:"many2many:student_course"`
+	Organization []*Organization  `json:"organization" gorm:"many2many:instructors_organizations"`
 }
 
 type Organization struct {
 	gorm.Model
 	Id           int64     `json:"id" gorm:"primaryKey"`
-	Uuid         uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Uuid         uuid.UUID `json:"uuid" gorm:"type:uuid;"`
 	Type         USERTYPE  `json:"type"`
 	Name         string    `json:"name"`
 	Logo         string    `json:"logo"`

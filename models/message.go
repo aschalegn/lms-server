@@ -10,7 +10,7 @@ import (
 type Message struct {
 	gorm.Model
 	Id         int       `json:"id" gorm:"primaryKey"`
-	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid;"`
 	User       *Student  `json:"user"`
 	Body       string    `json:"body"`
 	Topic      string    `json:"topic"`

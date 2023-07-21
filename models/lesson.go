@@ -18,7 +18,7 @@ type Block struct {
 type Lesson struct {
 	gorm.Model
 	Id          int              `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`
 	Description *string          `json:"description"`

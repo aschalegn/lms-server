@@ -2,56 +2,97 @@ package handlers
 
 import (
 	"fmt"
-	"io"
+	"time"
+
+	// "io"
 	"log"
-	"os"
 	"strings"
 	"teching_platform/api/db"
 	"teching_platform/models"
+
+	"teching_platform/services/files"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 func UploadFile(c *fiber.Ctx) error {
 	media := models.Media{}
-	file, err := c.FormFile("file")
+	var fileTypeFolder string
+	urlchan := make(chan string)
 
+	fileHeader, err := c.FormFile("file")
+	file, _ := fileHeader.Open()
+	if err != nil {
+		fmt.Println(err)
+		panic(err)
+	}
+
+	err = c.BodyParser(&media)
 	if err != nil {
 		panic(err)
 	}
-	// defer file
-	var fileTypeFolder string
-	strs := strings.Split(file.Filename, ".")
+
+	if err != nil {
+		fmt.Println(err)
+		return c.SendStatus(500)
+	}
+
+	strs := strings.Split(fileHeader.Filename, ".")
 	switch strs[len(strs)-1] {
 	case "mp4":
 	case "wav":
 		fileTypeFolder = "videos"
+		media.Type = "video"
 	case "pdf":
 		fileTypeFolder = "pdfs"
+		media.Type = "pdf"
 	case "pressentation":
 		fileTypeFolder = "pressentations"
+		media.Type = "pressentations"
 	case "png":
+		fileTypeFolder = "images"
 	case "jpeg":
+		fileTypeFolder = "images"
 	case "webp":
 		fileTypeFolder = "images"
+	default:
+		media.Type = "image"
 	}
 
-	dst, err := os.Create(fmt.Sprintf("uploads/%s/%s", fileTypeFolder, file.Filename))
-	if err != nil {
-		return c.SendStatus(500)
-	}
-	defer dst.Close()
+	fileName := fmt.Sprintf("%d_%s", time.Now(), strings.Replace(fileHeader.Filename, " ", "_", -1))
+	go files.UplaodToCloudinary(file, fileName, fileTypeFolder, urlchan)
 
-	_, err = io.Copy(dst, &os.File{})
 	if err != nil {
-		return c.SendStatus(500)
+		return c.Status(500).JSON(&fiber.Map{"error": err})
 	}
-	media.Src = dst.Name()
-	err = db.GormDB.Model(media).Create(dst).Error
+
+	// <-urlchan
+	media.Src = <-urlchan
+
+	err = db.GormDB.Create(&media).Error
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		return err
 	}
-	return c.Status(201).JSON("added succesfully")
+	fmt.Println(media)
+	return c.Status(201).JSON(media)
+}
+
+func GetMediaList(c *fiber.Ctx) error {
+	// owner, err := strconv.Atoi(c.Get("owner"))
+	// if err != nil {
+
+	// }
+	// filter := map[string]string{}
+	mediaList := []models.Media{}
+	queries := c.Request().URI().QueryArgs()
+	// fmt.Println(c.Query("owner"))
+	log.Println(queries)
+	// for key, v := range queries {
+	// 	filetr[key] = v[0]
+	// }
+	db.GormDB.Model(&mediaList).Preload("Owner").Preload("Organization").Where(queries).Find(&mediaList)
+	return c.Status(200).JSON(mediaList)
 }
 
 func GetMedia(c *fiber.Ctx) error {

@@ -7,7 +7,7 @@ import (
 
 type Address struct {
 	gorm.Model
-	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid"`
+	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid;"`
 	City    *string   `json:"city"`
 	State   *string   `json:"state"`
 	Zip     *string   `json:"zip"`

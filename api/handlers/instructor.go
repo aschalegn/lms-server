@@ -72,7 +72,7 @@ func GetInstructorsList(c *fiber.Ctx) error {
 	defer rows.Close()
 	for rows.Next() {
 		instructor := models.Instructor{}
-		err := rows.Scan(&instructor.Id, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
+		err := rows.Scan(&instructor.ID, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
 		if err != nil {
 			fmt.Println(err)
 		}

@@ -40,7 +40,12 @@ func UploadFile(c *fiber.Ctx) error {
 	strs := strings.Split(fileHeader.Filename, ".")
 	switch strs[len(strs)-1] {
 	case "mp4":
+		fileTypeFolder = "videos"
+		media.Type = "video"
 	case "wav":
+		fileTypeFolder = "videos"
+		media.Type = "video"
+	case "mov":
 		fileTypeFolder = "videos"
 		media.Type = "video"
 	case "pdf":

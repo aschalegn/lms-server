@@ -116,7 +116,8 @@ func GetMyCourses(c *fiber.Ctx) error {
 	studentIdInt, _ := strconv.Atoi(student_id)
 	// fmt.Println(studentIdInt)
 	// .Group("courses.id")
-	err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("students.id=?", studentIdInt).Preload("Courses").Find(&courses).Error
+	// err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("students.id=?", studentIdInt).Preload("Courses").Find(&courses).Error
+	err := db.GormDB.Model(&courses).Where("students.id=?", studentIdInt).Find(&courses).Error
 	if err != nil {
 		fmt.Println(err.Error())
 	}

@@ -24,6 +24,7 @@ const (
 
 type Media struct {
 	gorm.Model
+	ID             string        `form:"id" json:"id"`
 	Title          string        `form:"title" json:"title"`
 	Uuid           uuid.UUID     `form:"uuid" json:"uuid"`
 	Src            string        `form:"file" json:"src"`

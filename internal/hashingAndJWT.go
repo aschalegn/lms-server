@@ -54,6 +54,7 @@ func ParseJwt(tokenString string) (string, error) {
 		return "", err
 	}
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
+		// fmt.Println(claims["sub"].(string))
 		return claims["sub"].(string), nil
 	}
 	return "", err

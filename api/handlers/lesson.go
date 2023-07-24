@@ -46,7 +46,7 @@ func GetLessonsList(c *fiber.Ctx) error {
 func GetSingleLesson(c *fiber.Ctx) error {
 	lesson := models.Lesson{}
 	id := c.Params("id")
-	db.GormDB.Where("id= ?", id).First(&lesson)
+	db.GormDB.Preload("Media").Where("id= ?", id).First(&lesson)
 	return c.Status(200).JSON(lesson)
 }
 

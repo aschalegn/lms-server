@@ -21,11 +21,11 @@ func AuthUser(c *fiber.Ctx) error {
 	}
 	student := models.Student{}
 	instructor := models.Instructor{}
-	fmt.Println(role)
 	switch role {
 	case "student":
 		err = db.GormDB.Model(student).Where("email=?", email).First(&student).Error
 		if err != nil {
+			fmt.Println(err)
 			return c.SendStatus(400)
 			// panic(err)
 		}

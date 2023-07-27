@@ -9,21 +9,21 @@ import (
 
 type Course struct {
 	gorm.Model
-	Id          *int          `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID     `json:"uuid" gorm:"type:uuid;"`
-	Name        string        `json:"name"`
-	Description string        `json:"description"`
-	Summary     *string       `json:"summary"`
-	Image       *Media        `json:"image" gorm:"-"`
-	Price       float64       `json:"price"`
-	Duration    float64       `json:"duration"`
-	IntroVideo  *string       `json:"introVideo"`
-	Defficulty  *int          `json:"defficulty"`
-	Modules     []*Module     `json:"modules" gorm:"foreignKey:course"`
-	Assigments  []*Assigment  `json:"assigments" gorm:"foreignKey:course"`
-	Categories  []*Category   `json:"categories" gorm:"many2many:categories_courses"`
-	Instructors []*Instructor `json:"instructor" gorm:"many2many:course_instructors"`
-	Students    []*Student    `json:"students" gorm:"many2many:student_course"`
-	Created_at  time.Time     `json:"created_at"`
-	Updated_at  time.Time     `json:"updated_at"`
+	Id          *int             `json:"id" gorm:"primaryKey"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	Name        string           `json:"name"`
+	Description string           `json:"description"`
+	Summary     *string          `json:"summary"`
+	Image       *Media           `json:"image" gorm:"-"`
+	Price       float64          `json:"price"`
+	Duration    float64          `json:"duration"`
+	IntroVideo  *string          `json:"introVideo"`
+	Defficulty  *int             `json:"defficulty"`
+	Modules     []*Module        `json:"modules" gorm:"foreignKey:course"`
+	Assigments  []*Assigment     `json:"assigments" gorm:"foreignKey:course"`
+	Categories  []*Category      `json:"categories" gorm:"many2many:categories_courses"`
+	Instructors []*Instructor    `json:"instructor" gorm:"many2many:course_instructors"`
+	Students    []*StudentCourse `json:"students" gorm:"many2many:student_courses"`
+	Created_at  time.Time        `json:"createdAt"`
+	Updated_at  time.Time        `json:"updatedAt"`
 }

@@ -207,6 +207,12 @@ func ConnectToDB() {
 			updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 			)`)
 
+		_, err = DB.Query(`CREATE TABLE IF NOT EXISTS student_courses (
+				id SERIAL PRIMARY KEY,
+				created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+				updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+				)`)
+
 		if err != nil {
 			panic(err)
 		}
@@ -266,7 +272,9 @@ func Init() *gorm.DB {
 		models.Course{},
 		models.QOption{},
 		&models.Media{},
+		&models.StudentCourse{},
 	)
 	GormDB = db
+	// ConnectToDB()
 	return db
 }

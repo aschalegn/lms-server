@@ -91,8 +91,9 @@ func GetFullCourse(c *fiber.Ctx) error {
 
 func EnrollToCourse(c *fiber.Ctx) error {
 	id := c.Params("id")
-	student_id := c.Query("student_id")
+	student_id := c.Query("studentId")
 	studentIdInt, err := strconv.Atoi(student_id)
+	studentCourse := models.StudentCourse{}
 	if err != nil {
 		return c.SendStatus(400)
 	}
@@ -101,26 +102,32 @@ func EnrollToCourse(c *fiber.Ctx) error {
 		return c.SendStatus(400)
 	}
 
-	const query = `INSERT INTO student_course(student_id, course_id) VALUES ($1, $2)`
-	row, err := db.DB.Query(query, studentIdInt, course_id)
+	// const query = `INSERT INTO student_course(student_id, course_id) VALUES ($1, $2) Returns *`
+	// row, err := db.DB.Query(query, studentIdInt, course_id)
+	studentCourse.StudentId = studentIdInt
+	studentCourse.CourseId = course_id
+	// fmt.Println(studentCourse.CourseId)
+	// fmt.Println(studentCourse.StudentId)
+	err = db.GormDB.Model(&studentCourse).Create(&studentCourse).Error
 	if err != nil {
+		fmt.Println(err)
 		return c.SendStatus(400)
 	}
-	defer row.Close()
-	return c.SendStatus(200)
+	// defer row.Close()
+	return c.SendStatus(201)
 }
 
 func GetMyCourses(c *fiber.Ctx) error {
 	student_id := c.Query("userId")
-	courses := []models.Course{}
+	coursesStudent := []models.StudentCourse{}
 	studentIdInt, _ := strconv.Atoi(student_id)
 	// fmt.Println(studentIdInt)
 	// .Group("courses.id")
-	// err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("students.id=?", studentIdInt).Preload("Courses").Find(&courses).Error
-	err := db.GormDB.Model(&courses).Where("students.id=?", studentIdInt).Find(&courses).Error
+	fmt.Printf("student_id %s", student_id)
+	// err := db.GormDB.Model(courses).Joins("JOIN student_course ON student_course.student_id=students.id").Joins("JOIN courses ON courses.id=student_course.course_id").Where("student_course.student_id=?", studentIdInt).Preload("Courses").Find(&courses).Error
+	err := db.GormDB.Model(coursesStudent).Preload("Course").Where("student_id=?", studentIdInt).Find(&coursesStudent).Error
 	if err != nil {
 		fmt.Println(err.Error())
 	}
-	fmt.Println(courses)
-	return c.Status(200).JSON(courses)
+	return c.Status(200).JSON(coursesStudent)
 }

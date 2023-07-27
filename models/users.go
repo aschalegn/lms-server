@@ -33,12 +33,13 @@ type Student struct {
 	Address     *json.RawMessage `json:"address" gorm:"type:jsonb"`
 	Image       *Media           `json:"image" gorm:"-"`
 	Birthday    string           `json:"birthday"`
-	Courses     []Course         `json:"courses" gorm:"many2many:course_instructors"`
+	Courses     []StudentCourse  `json:"courses" gorm:"many2many:student_courses" `
 	Instructors []Instructor     `json:"instructor" gorm:"many2many:instructors_students"`
 	Created_at  string           `json:"created_at"`
 	Updated_at  string           `json:"updated_at"`
 }
 
+// gorm:"many2many:student_courses"
 type Instructor struct {
 	gorm.Model
 	ID           int64            `json:"id" gorm:"primaryKey"`
@@ -55,7 +56,7 @@ type Instructor struct {
 	Updated_at   time.Time        `json:"updated_at"`
 	Birthday     string           `json:"birthday"`
 	Students     []*Student       `json:"students" gorm:"many2many:instructors_students"`
-	Courses      []*Course        `json:"courses" gorm:"many2many:student_course"`
+	Courses      []*Course        `json:"courses" gorm:"many2many:course_instructors"`
 	Organization []*Organization  `json:"organization" gorm:"many2many:instructors_organizations"`
 }
 

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"strconv"
 	"teching_platform/api/db"
 	"teching_platform/models"
@@ -56,8 +57,10 @@ func UpdateLesson(c *fiber.Ctx) error {
 	if err := c.BodyParser(&lesson); err != nil {
 		return c.Status(400).SendString(err.Error())
 	}
-	err := db.GormDB.Model(lesson).Where("id", id).Updates(lesson).Error
+	// fmt.Println(lesson.Body)
+	err := db.GormDB.Model(lesson).Where("id", id).Updates(&lesson).Error
 	if err != nil {
+		fmt.Println(err)
 		c.Status(400)
 	}
 	return c.Status(200).JSON(lesson)

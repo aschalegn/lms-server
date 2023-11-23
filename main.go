@@ -13,7 +13,7 @@ import (
 
 func main() {
 	fmt.Println("app started")
-	app := fiber.New()
+	app := fiber.New(fiber.Config{BodyLimit: 10 * 1024 * 1024})
 	db.Init()
 	app.Use(cors.New(cors.Config{
 		AllowCredentials: true,
@@ -36,9 +36,19 @@ func createRoutes(app *fiber.App) {
 		})
 	studentRoutes.Post("/", handlers.AddNewStudent)
 	studentRoutes.Get("/", handlers.GetStudentsList)
-	studentRoutes.Get("/", handlers.GetStudentsList)
 	studentRoutes.Get("/login", handlers.LogInStudent)
 	studentRoutes.Get("/:id", handlers.GetSinglestudent)
+
+	classRoutes :=
+		app.Group("/api/v1/classes", func(c *fiber.Ctx) error {
+			return c.Next()
+		})
+	classRoutes.Post("/", handlers.CreateClass)
+	classRoutes.Get("/", handlers.GetClassList)
+	classRoutes.Get("/:id", handlers.GetFullClass)
+	classRoutes.Get("/students/:studentId", handlers.GetClassStudentsList)
+	classRoutes.Post("/add_student/:classId", handlers.AddStudentToClass)
+	classRoutes.Post("/:classId/:courseId", handlers.AddCourseToClass)
 
 	// instructor route
 	instructorRoutes := app.Group("/api/v1/instructors", func(c *fiber.Ctx) error {
@@ -56,13 +66,14 @@ func createRoutes(app *fiber.App) {
 		app.Group("/api/v1/courses", func(c *fiber.Ctx) error {
 			return c.Next()
 		})
-	courseRoutes.Post("/", handlers.Add_new_course)
 	courseRoutes.Get("/", handlers.GetCoursesList)
+	courseRoutes.Post("/", handlers.Add_new_course)
 	courseRoutes.Get("/:id", handlers.GetSingleCourse)
 	courseRoutes.Get("/:id/full", handlers.GetFullCourse)
 	courseRoutes.Patch("/:id", handlers.UpdateCourse)
 	courseRoutes.Patch("/:id/enroll", handlers.EnrollToCourse)
 	courseRoutes.Get("/list/mycourses", handlers.GetMyCourses)
+	courseRoutes.Get("/by_class/:classId", handlers.GetCoursesByClass)
 
 	// modules route
 	moduleRoutes := app.Group("/api/v1/modules", func(c *fiber.Ctx) error {

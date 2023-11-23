@@ -17,6 +17,7 @@ import (
 
 func UploadFile(c *fiber.Ctx) error {
 	media := models.Media{}
+	// fmt.Println(media)
 	var fileTypeFolder string
 	urlchan := make(chan string)
 
@@ -29,6 +30,7 @@ func UploadFile(c *fiber.Ctx) error {
 
 	err = c.BodyParser(&media)
 	if err != nil {
+		fmt.Println(err)
 		panic(err)
 	}
 
@@ -51,6 +53,8 @@ func UploadFile(c *fiber.Ctx) error {
 	case "pdf":
 		fileTypeFolder = "pdfs"
 		media.Type = "pdf"
+	case "mkv":
+		media.Type = "video"
 	case "pressentation":
 		fileTypeFolder = "pressentations"
 		media.Type = "pressentations"
@@ -64,7 +68,7 @@ func UploadFile(c *fiber.Ctx) error {
 		media.Type = "image"
 	}
 
-	fileName := fmt.Sprintf("%d_%s", time.Now(), strings.Replace(fileHeader.Filename, " ", "_", -1))
+	fileName := fmt.Sprintf("%s_%s", time.Now(), strings.Replace(fileHeader.Filename, " ", "_", -1))
 	go files.UplaodToCloudinary(file, fileName, fileTypeFolder, urlchan)
 
 	if err != nil {
@@ -79,14 +83,13 @@ func UploadFile(c *fiber.Ctx) error {
 		fmt.Println(err)
 		return err
 	}
-	fmt.Println(media)
+	// fmt.Println(media)
 	return c.Status(201).JSON(media)
 }
 
 func GetMediaList(c *fiber.Ctx) error {
 	// owner, err := strconv.Atoi(c.Get("owner"))
 	// if err != nil {
-
 	// }
 	// filter := map[string]string{}
 	mediaList := []models.Media{}
@@ -109,4 +112,19 @@ func GetMedia(c *fiber.Ctx) error {
 	// 	filetr[key] = v[0]
 	// }
 	return c.Status(200).SendFile("/")
+}
+
+func UpdateMedia(c *fiber.Ctx) error {
+	id := c.Params("id")
+	media := models.Media{}
+	if err := c.BodyParser(&media); err != nil {
+		fmt.Println(err)
+		return c.Status(400).SendString(err.Error())
+	}
+	err := db.GormDB.Model(&media).Where("id", id).Updates(&media).Error
+	if err != nil {
+		fmt.Println(err)
+		return c.Status(400).JSON("")
+	}
+	return c.Status(200).JSON(media)
 }

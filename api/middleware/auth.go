@@ -34,6 +34,7 @@ func AuthUser(c *fiber.Ctx) error {
 		err = db.GormDB.Model(instructor).Where("email=?", email).First(&instructor).Error
 		if err != nil {
 			fmt.Println(err)
+			return c.SendStatus(401)
 		}
 		c.Locals("user", &instructor)
 	}

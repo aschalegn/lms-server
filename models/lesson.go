@@ -10,19 +10,19 @@ import (
 
 type Block struct {
 	gorm.Model
-	Id    int       `form:"id" json:"id" gorm:"primaryKey"`
+	ID    int       `form:"id" json:"id" gorm:"primaryKey"`
 	Uuid  uuid.UUID `form:"uuid" json:"uuid" gorm:"type:uuid"`
 	Title string    `form:"title" json:"title"`
 }
 
 type Lesson struct {
 	gorm.Model
-	Id          int              `json:"id" gorm:"primaryKey"`
+	ID          int              `json:"id" gorm:"primaryKey;autoIncrement:true;unique"`
 	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`
 	Description *string          `json:"description"`
-	MediaId     int              `json:"media_id" form:"media_id"`
+	MediaId     int              `json:"mediaId" form:"mediaId"`
 	Media       *Media           `json:"media" form:"media" gorm:"foreignKey:MediaId"`
 	Duration    float64          `json:"duration"`
 	IsCompleted bool             `json:"isCompleted"`

@@ -50,7 +50,7 @@ func UpdateQuetion(c *fiber.Ctx) error {
 	if err != nil {
 		panic(err)
 	}
-	db.GormDB.Model(quetion).Where("id=?", id).Updates(&quetion)
+	db.GormDB.Model(&quetion).Where("id=?", id).Updates(&quetion)
 	return c.Status(200).JSON(quetion)
 }
 

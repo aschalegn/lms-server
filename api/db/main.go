@@ -39,9 +39,8 @@ func ConnectToDB() {
 		user,
 		password,
 		dbname)
-	db,
-		err := sql.Open("postgres",
-		psqlInfo)
+	// "postgres://aschalegn:yqznGDSN7s2r@ep-rough-dream-21603353.il-central-1.aws.neon.tech/neondb"
+	db, err := sql.Open("postgres", psqlInfo)
 	if err != nil {
 		fmt.Println("Error connecting to database",
 			err)
@@ -263,6 +262,7 @@ func Init() *gorm.DB {
 	db.AutoMigrate(
 		models.Instructor{},
 		models.Student{},
+		&models.Media{},
 		models.Category{},
 		models.Lesson{},
 		models.Module{},
@@ -271,8 +271,11 @@ func Init() *gorm.DB {
 		&models.Quetion{},
 		models.Course{},
 		models.QOption{},
-		&models.Media{},
 		&models.StudentCourse{},
+		&models.Class{},
+		&models.ClassCourse{},
+		&models.ClassStudent{},
+		&models.ClassQuiz{},
 	)
 	GormDB = db
 	// ConnectToDB()

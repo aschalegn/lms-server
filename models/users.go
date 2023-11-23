@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"gorm.io/gorm"
 )
 
@@ -22,21 +23,23 @@ type User interface {
 
 type Student struct {
 	gorm.Model
-	Id          int64            `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
-	Type        USERTYPE         `json:"type"`
-	First_name  string           `json:"first_name"`
-	Last_name   string           `json:"last_name"`
-	Email       string           `json:"email" gorm:"UNIQUE" `
-	Password    string           `json:"password"`
-	Phone       string           `json:"phone"`
-	Address     *json.RawMessage `json:"address" gorm:"type:jsonb"`
-	Image       *Media           `json:"image" gorm:"-"`
-	Birthday    string           `json:"birthday"`
-	Courses     []StudentCourse  `json:"courses" gorm:"many2many:student_courses" `
-	Instructors []Instructor     `json:"instructor" gorm:"many2many:instructors_students"`
-	Created_at  string           `json:"created_at"`
-	Updated_at  string           `json:"updated_at"`
+	ID             int64            `json:"id" gorm:"primaryKey;autoIncrement:true;unique"`
+	Uuid           uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	Type           USERTYPE         `json:"type"`
+	FirstName      string           `json:"firstName"`
+	LastName       string           `json:"lastName"`
+	Email          string           `json:"email" gorm:"UNIQUE" `
+	Password       string           `json:"password"`
+	Phone          string           `json:"phone"`
+	Address        *json.RawMessage `json:"address" gorm:"type:jsonb"`
+	Image          *Media           `json:"image" gorm:"-"`
+	Birthday       string           `json:"birthday"`
+	Courses        []StudentCourse  `json:"courses" gorm:"many2many:student_courses" `
+	Instructors    []Instructor     `json:"instructor" gorm:"many2many:instructors_students"`
+	Created_at     string           `json:"created_at"`
+	Updated_at     string           `json:"updated_at"`
+	OrganizationID *int             `json:"OrganizationID"`
+	Organization   *Organization    `json:"otganization"`
 }
 
 // gorm:"many2many:student_courses"
@@ -45,8 +48,8 @@ type Instructor struct {
 	ID           int64            `json:"id" gorm:"primaryKey"`
 	Uuid         uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
 	Type         USERTYPE         `json:"type"`
-	First_name   string           `json:"first_name"`
-	Last_name    string           `json:"last_name"`
+	FirstName    string           `json:"firstName"`
+	LastName     string           `json:"lastName"`
 	Email        string           `json:"email" gorm:"UNIQUE"`
 	Password     string           `json:"password"`
 	Phone        string           `json:"phone"`
@@ -62,11 +65,11 @@ type Instructor struct {
 
 type Organization struct {
 	gorm.Model
-	Id           int64     `json:"id" gorm:"primaryKey"`
-	Uuid         uuid.UUID `json:"uuid" gorm:"type:uuid;"`
-	Type         USERTYPE  `json:"type"`
-	Name         string    `json:"name"`
-	Logo         string    `json:"logo"`
-	About        string    `json:"about"`
-	Conact_phone string    `json:"conact_phone"`
+	ID           int64          `json:"id" gorm:"primaryKey"`
+	Uuid         uuid.UUID      `json:"uuid" gorm:"type:uuid;"`
+	Type         USERTYPE       `json:"type"`
+	Name         string         `json:"name"`
+	Logo         string         `json:"logo"`
+	About        string         `json:"about"`
+	ConactPhones pq.StringArray `json:"conactPhones" gorm:"type:text[]"`
 }

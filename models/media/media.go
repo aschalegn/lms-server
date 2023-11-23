@@ -7,7 +7,7 @@ import (
 
 type Media struct {
 	gorm.Model
-	Id    int       `json:"id" gorm:"primaryKey"`
+	ID    int       `json:"id" gorm:"primaryKey"`
 	Uuid  uuid.UUID `json:"uuid" gorm:"type:uuid"`
 	Title string    `json:"title"`
 }

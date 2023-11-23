@@ -24,12 +24,12 @@ const (
 
 type Media struct {
 	gorm.Model
-	ID             string        `form:"id" json:"id"`
+	ID             int           `form:"id" json:"id" gorm:"primaryKey"`
 	Title          string        `form:"title" json:"title"`
 	Uuid           uuid.UUID     `form:"uuid" json:"uuid"`
 	Src            string        `form:"file" json:"src"`
 	Type           Type          `form:"type" json:"type"`
-	OwnerId        int           `form:"owner" json:"owner_id"`
+	OwnerId        int           `form:"owner" json:"ownerId"`
 	Owner          *Instructor   `form:"owner" json:"owner" gorm:"foreignKey:OwnerId"`
 	OrganizationId *int          `form:"owner" json:"organizationId"`
 	Organization   *Organization `form:"organization" json:"organization"  gorm:"foreignKey: OrganizationId"`

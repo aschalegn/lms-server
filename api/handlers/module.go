@@ -43,7 +43,7 @@ func GetModulesList(c *fiber.Ctx) error {
 		}
 		limit = limitInt
 	}
-	db.GormDB.Model(&modules).Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
+	db.GormDB.Model(&modules).Preload("Lessons").Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
 	return c.Status(200).JSON(modules)
 
 }

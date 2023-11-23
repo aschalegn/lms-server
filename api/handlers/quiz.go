@@ -51,7 +51,7 @@ func UpdateQuiz(c *fiber.Ctx) error {
 	if err != nil {
 		panic(err)
 	}
-	db.GormDB.Model(quiz).Where("id= ?", id).Updates(&quiz)
+	db.GormDB.Model(&quiz).Where("id= ?", id).Updates(&quiz)
 	return c.Status(200).JSON(quiz)
 }
 

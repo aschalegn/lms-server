@@ -23,7 +23,7 @@ func UplaodToCloudinary(file multipart.File, fileName, folder string, ch chan<- 
 		Folder:   fmt.Sprintf("learning_smart/%s", folder),
 	})
 	if err != nil {
-		panic(err)
+		// panic(err)
 		return "", err
 	}
 	fmt.Printf("SecureURL %s", resp.SecureURL)

@@ -3,7 +3,7 @@
 
 -- SELECT * from media;
 
-SELECT * FROM lessons WHERE id=1;
+SELECT * FROM class_students WHERE student_id=4;
 
 -- INSERT INTO modules ();
 

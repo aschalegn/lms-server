@@ -65,19 +65,20 @@ func GetInstructorsList(c *fiber.Ctx) error {
 	if err != nil {
 		limitInt = 20
 	}
-	rows, err := db.DB.Query("SELECT * FROM instructors OFFSET $1 FETCH FIRST $2 ROWS ONLY", fromInt, limitInt)
-	if err != nil {
-		fmt.Println(err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		instructor := models.Instructor{}
-		err := rows.Scan(&instructor.ID, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
-		if err != nil {
-			fmt.Println(err)
-		}
-		instructors = append(instructors, instructor)
-	}
+	// rows, err := db.DB.Query("SELECT * FROM instructors OFFSET $1 FETCH FIRST $2 ROWS ONLY", fromInt, limitInt)
+	// if err != nil {
+	// 	fmt.Println(err)
+	// }
+	// defer rows.Close()
+	// for rows.Next() {
+	// 	instructor := models.Instructor{}
+	// 	err := rows.Scan(&instructor.ID, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
+	// 	if err != nil {
+	// 		fmt.Println(err)
+	// 	}
+	// 	instructors = append(instructors, instructor)
+	// }
+	err = db.GormDB.Model(&instructors).Find(&instructors).Offset(fromInt).Limit(limitInt).Error
 	return c.Status(200).JSON(instructors)
 }
 
@@ -106,7 +107,7 @@ func UpdateInstructor(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendStatus(400)
 	}
-	row, err := db.DB.Query("UPDATE instructors SET first_name=$1, last_name=$2, email=$3, phone=$4, address=$5, password=$6 WHERE id=$11 RETURNING id", instructor.First_name, instructor.Last_name, instructor.Email, instructor.Phone, instructor.Address, instructor.Password, id)
+	row, err := db.DB.Query("UPDATE instructors SET first_name=$1, last_name=$2, email=$3, phone=$4, address=$5, password=$6 WHERE id=$11 RETURNING id", instructor.FirstName, instructor.LastName, instructor.Email, instructor.Phone, instructor.Address, instructor.Password, id)
 	if err != nil {
 		return c.SendStatus(400)
 	}

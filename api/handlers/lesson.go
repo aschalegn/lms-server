@@ -14,6 +14,8 @@ func AddNewLesson(c *fiber.Ctx) error {
 	if err := c.BodyParser(&lesson); err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
+	// fmt.Println(lesson.Media)
+	fmt.Println(lesson.Module)
 	db.GormDB.Create(&lesson)
 	return c.Status(200).JSON(lesson)
 }
@@ -55,13 +57,13 @@ func UpdateLesson(c *fiber.Ctx) error {
 	id := c.Params("id")
 	lesson := models.Lesson{}
 	if err := c.BodyParser(&lesson); err != nil {
+		fmt.Println(err)
 		return c.Status(400).SendString(err.Error())
 	}
-	// fmt.Println(lesson.Body)
-	err := db.GormDB.Model(lesson).Where("id", id).Updates(&lesson).Error
+	err := db.GormDB.Model(&lesson).Where("id", id).Updates(&lesson).Error
 	if err != nil {
 		fmt.Println(err)
-		c.Status(400)
+		return c.Status(400).JSON("")
 	}
 	return c.Status(200).JSON(lesson)
 }

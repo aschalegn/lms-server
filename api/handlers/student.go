@@ -16,6 +16,7 @@ func AddNewStudent(c *fiber.Ctx) error {
 	if err != nil {
 		panic(err)
 	}
+	fmt.Println(student)
 	hash, err := internals.HashPassword(student.Password)
 	if err != nil {
 		fmt.Println(err)
@@ -38,8 +39,9 @@ func LogInStudent(c *fiber.Ctx) error {
 	student := models.Student{}
 	err := db.GormDB.Model(student).Where("email=?", email).First(&student).Error
 	if err != nil {
-		fmt.Println(err)
+		return c.Status(400).JSON("not found")
 	}
+	// fmt.Println()
 	decrypt, _ := internals.DencryptPassword(student.Password, password)
 
 	if decrypt {
@@ -77,16 +79,19 @@ func GetStudentsList(c *fiber.Ctx) error {
 func GetSinglestudent(c *fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	student := models.Student{}
+	classes := []models.ClassStudent{}
+	courses := []models.StudentCourse{}
 	if err != nil {
 		return c.SendStatus(400)
 	}
-	err = db.GormDB.Model(student).Where("id", id).First(&student).Error
-	// err = db.DB.QueryRow("SELECT * FROM students WHERE id=$1", id).Scan(&student.Id, &student.First_name, &student.Last_name, &student.Email, &student.Phone,
-	// 	&student.Image, &student.Created_at, &student.Updated_at, &student.Address, &student.Password)
+	err = db.GormDB.Model(&student).Where("id", id).First(&student).Error
+	err = db.GormDB.Model(&classes).Where("student_id", id).First(&classes).Error
+	err = db.GormDB.Model(&courses).Where("student_id", id).First(&courses).Error
 	if err != nil {
+		fmt.Println(err)
 		return c.Status(203).SendString("id not exists")
 	}
-	return c.Status(200).JSON(student)
+	return c.Status(200).JSON(fiber.Map{"student": student, "classes": classes})
 }
 
 func UpdateStudent(c *fiber.Ctx) error {

@@ -32,7 +32,7 @@ type Student struct {
 	Password       string           `json:"password"`
 	Phone          string           `json:"phone"`
 	Address        *json.RawMessage `json:"address" gorm:"type:jsonb"`
-	Image          *Media           `json:"image" gorm:"-"`
+	Image          *string          `json:"image" gorm:"-"`
 	Birthday       string           `json:"birthday"`
 	Courses        []StudentCourse  `json:"courses" gorm:"many2many:student_courses" `
 	Instructors    []Instructor     `json:"instructor" gorm:"many2many:instructors_students"`
@@ -54,7 +54,7 @@ type Instructor struct {
 	Password     string           `json:"password"`
 	Phone        string           `json:"phone"`
 	Address      *json.RawMessage `json:"address" gorm:"type:jsonb"`
-	Image        *Media           `json:"image" gorm:"-"`
+	Image        *string          `json:"image" gorm:"-"`
 	Created_at   time.Time        `json:"created_at"`
 	Updated_at   time.Time        `json:"updated_at"`
 	Birthday     string           `json:"birthday"`

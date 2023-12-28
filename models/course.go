@@ -14,7 +14,7 @@ type Course struct {
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	Summary     *string          `json:"summary"`
-	Image       *Media           `json:"image" gorm:"-"`
+	Image       *Material        `json:"image" gorm:"-"`
 	Price       float64          `json:"price"`
 	Duration    float64          `json:"duration"`
 	IntroVideo  *string          `json:"introVideo"`

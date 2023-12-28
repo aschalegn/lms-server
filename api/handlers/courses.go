@@ -85,7 +85,7 @@ func GetFullCourse(c *fiber.Ctx) error {
 	if err != nil {
 		c.Status(400)
 	}
-	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Preload("Modules.Lessons.Media").Where("id = ?", idInt).First(&course)
+	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Preload("Modules.Lessons.Material").Where("id = ?", idInt).First(&course)
 	return c.Status(200).JSON(course)
 }
 
@@ -128,7 +128,6 @@ func GetCoursesByClass(c *fiber.Ctx) error {
 	// fmt.Printf("classId: %s", classId)
 	classCourse := []models.ClassCourse{}
 	classId, _ := strconv.Atoi(c.Params("classId"))
-	fmt.Println(classId)
 	err := db.GormDB.Model(&classCourse).Preload("Course").Where("class_id=?", classId).Find(&classCourse).Error
 	if err != nil {
 		fmt.Println(err.Error())

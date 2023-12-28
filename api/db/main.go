@@ -163,7 +163,7 @@ func ConnectToDB() {
 			id SERIAL PRIMARY KEY,
 			title VARCHAR(255),
 			description VARCHAR(255),
-			media JSON,
+			material JSON,
 			image VARCHAR(255),
 			duration FLOAT,
 			body Text,
@@ -262,7 +262,7 @@ func Init() *gorm.DB {
 	db.AutoMigrate(
 		models.Instructor{},
 		models.Student{},
-		&models.Media{},
+		&models.Material{},
 		models.Category{},
 		models.Lesson{},
 		models.Module{},

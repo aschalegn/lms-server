@@ -85,12 +85,12 @@ func GetSinglestudent(c *fiber.Ctx) error {
 		return c.SendStatus(400)
 	}
 	err = db.GormDB.Model(&student).Where("id", id).First(&student).Error
-	err = db.GormDB.Model(&classes).Where("student_id", id).First(&classes).Error
-	err = db.GormDB.Model(&courses).Where("student_id", id).First(&courses).Error
 	if err != nil {
 		fmt.Println(err)
 		return c.Status(203).SendString("id not exists")
 	}
+	err = db.GormDB.Model(&classes).Where("student_id", id).First(&classes).Error
+	err = db.GormDB.Model(&courses).Where("student_id", id).First(&courses).Error
 	return c.Status(200).JSON(fiber.Map{"student": student, "classes": classes})
 }
 

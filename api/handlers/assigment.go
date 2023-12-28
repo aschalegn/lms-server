@@ -99,7 +99,7 @@ func UpdateAssigment(c *fiber.Ctx) error {
 	if err != nil {
 		panic(err)
 	}
-	_, err = db.DB.Query("UPDATE assigments SET title=$1, description=$2, image=$3, course=$4, duration=$5, media=$6 WHERE id=$7",
+	_, err = db.DB.Query("UPDATE assigments SET title=$1, description=$2, image=$3, course=$4, duration=$5, material=$6 WHERE id=$7",
 		&assigment.Name, &assigment.Description, &assigment.Image, &assigment.Course, &assigment.Duration, jsonImage, idInt)
 	if err != nil {
 		panic(err)

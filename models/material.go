@@ -5,7 +5,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type MediaOwner struct {
+type MaterialOwner struct {
 	Instructor Instructor
 	Student    Student
 }
@@ -20,9 +20,10 @@ const (
 	PDF   Type = "pdf"
 	Link  Type = "link"
 	code  Type = "code"
+	quiz  Type = "quiz"
 )
 
-type Media struct {
+type Material struct {
 	gorm.Model
 	ID             int           `form:"id" json:"id" gorm:"primaryKey"`
 	Title          string        `form:"title" json:"title"`

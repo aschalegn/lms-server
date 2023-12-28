@@ -18,13 +18,13 @@ const (
 
 type QOption struct {
 	*gorm.Model
-	ID        uint   `json:"id"`
-	Answer    string `json:"answer"`
-	Text      string `json:"text"`
-	IsTrue    bool   `json:"isTrue"`
-	Explain   string `json:"explain"`
-	File      Media  `json:"file" gorm:"-"`
-	QuetionID uint   `json:"quetionID"`
+	ID        uint     `json:"id"`
+	Answer    string   `json:"answer"`
+	Text      string   `json:"text"`
+	IsTrue    bool     `json:"isTrue"`
+	Explain   string   `json:"explain"`
+	File      Material `json:"file" gorm:"-"`
+	QuetionID uint     `json:"quetionID"`
 }
 
 type Quetion struct {
@@ -32,7 +32,7 @@ type Quetion struct {
 	ID       int         `json:"id" gorm:"primaryKey"`
 	Uuid     uuid.UUID   `json:"uuid" gorm:"type:uuid;"`
 	Title    string      `json:"title"`
-	File     Media       `json:"file" gorm:"-"`
+	File     Material    `json:"file" gorm:"-"`
 	Type     QuetionType `json:"type" gorm:"type:text"`
 	IsActive bool        `json:"iaActive"`
 	Score    *uint8      `json:"score"`

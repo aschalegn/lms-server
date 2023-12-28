@@ -1,7 +1,7 @@
 -- SELECT * from courses;
 -- SELECT * from modules;
 
--- SELECT * from media;
+-- SELECT * from material;
 
 SELECT * FROM class_students WHERE student_id=4;
 

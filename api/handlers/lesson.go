@@ -14,7 +14,7 @@ func AddNewLesson(c *fiber.Ctx) error {
 	if err := c.BodyParser(&lesson); err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	// fmt.Println(lesson.Media)
+	// fmt.Println(lesson.Material)
 	fmt.Println(lesson.Module)
 	db.GormDB.Create(&lesson)
 	return c.Status(200).JSON(lesson)
@@ -48,8 +48,8 @@ func GetLessonsList(c *fiber.Ctx) error {
 
 func GetSingleLesson(c *fiber.Ctx) error {
 	lesson := models.Lesson{}
-	id := c.Params("id")
-	db.GormDB.Preload("Media").Where("id= ?", id).First(&lesson)
+	id, _ := strconv.Atoi(c.Params("id"))
+	db.GormDB.Model(&lesson).Preload("Material").Where("id= ?", id).First(&lesson)
 	return c.Status(200).JSON(lesson)
 }
 

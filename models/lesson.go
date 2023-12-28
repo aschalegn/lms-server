@@ -22,8 +22,8 @@ type Lesson struct {
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`
 	Description *string          `json:"description"`
-	MediaId     int              `json:"mediaId" form:"mediaId"`
-	Media       *Media           `json:"media" form:"media" gorm:"foreignKey:MediaId"`
+	MaterialId  int              `json:"materialId" form:"materialId"`
+	Material    *Material        `json:"material" form:"material" gorm:"foreignKey:MaterialId"`
 	Duration    float64          `json:"duration"`
 	IsCompleted bool             `json:"isCompleted"`
 	StartedAt   *time.Time       `json:"startedAt"`

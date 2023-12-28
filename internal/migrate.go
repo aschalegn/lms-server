@@ -10,7 +10,7 @@ func MigrateDb() {
 	db.GormDB.AutoMigrate(&models.Category{})
 	db.GormDB.AutoMigrate(&models.Course{})
 	db.GormDB.AutoMigrate(&models.Lesson{})
-	db.GormDB.AutoMigrate(&models.Media{})
+	db.GormDB.AutoMigrate(&models.Material{})
 	db.GormDB.AutoMigrate(&models.Message{})
 	db.GormDB.AutoMigrate(&models.MindMap{})
 	db.GormDB.AutoMigrate(&models.Node{})

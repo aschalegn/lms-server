@@ -128,10 +128,10 @@ func createRoutes(app *fiber.App) {
 	quizsRoutes.Delete("/:id", handlers.DeleteQuiz)
 
 	// Handling files on the systems
-	mediaRoutes := app.Group("/api/v1/media", func(c *fiber.Ctx) error {
+	materialRoutes := app.Group("/api/v1/materials", func(c *fiber.Ctx) error {
 		return c.Next()
 	})
 
-	mediaRoutes.Post("/", handlers.UploadFile)
-	mediaRoutes.Get("/", handlers.GetMediaList)
+	materialRoutes.Post("/", handlers.UploadFile)
+	materialRoutes.Get("/", handlers.GetMaterialList)
 }

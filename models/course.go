@@ -26,4 +26,5 @@ type Course struct {
 	Students    []*StudentCourse `json:"students" gorm:"many2many:student_courses"`
 	Created_at  time.Time        `json:"createdAt"`
 	Updated_at  time.Time        `json:"updatedAt"`
+	IsPublic    bool             `json:"isPublic" gorm:"defualt:true"`
 }

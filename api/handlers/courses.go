@@ -25,6 +25,8 @@ func Add_new_course(c *fiber.Ctx) error {
 
 func GetCoursesList(c *fiber.Ctx) error {
 	courses := []models.Course{}
+	classId := c.Query("classId")
+	classesCourse := []models.ClassCourse{}
 	var from = 0
 	var limit = 20
 
@@ -42,9 +44,23 @@ func GetCoursesList(c *fiber.Ctx) error {
 		}
 		limit = limitInt
 	}
-	err := db.GormDB.Preload("Categories").Preload("Instructors").Limit(limit).Offset(from).Find(&courses).Error
-	if err != nil {
-		fmt.Println(err.Error())
+
+	if classId != "" {
+		classIdInt, err := strconv.Atoi(classId)
+		if err == nil {
+			err = db.GormDB.Preload("Course").Where("class_id= ?", classIdInt).Find(&classesCourse).Error
+			if err != nil {
+				fmt.Println(err.Error())
+			}
+			for i := 0; i < len(classesCourse); i++ {
+				courses = append(courses, *classesCourse[i].Course)
+			}
+		}
+	} else {
+		err := db.GormDB.Preload("Categories").Preload("Instructors").Limit(limit).Offset(from).Find(&courses).Error
+		if err != nil {
+			fmt.Println(err.Error())
+		}
 	}
 	return c.Status(200).JSON(courses)
 }

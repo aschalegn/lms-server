@@ -1,62 +1,63 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"log"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	internals "teching_platform/internal"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewInstructor(c *fiber.Ctx) error {
+func AddNewInstructor(w http.ResponseWriter, r *http.Request) {
 	instructor := models.Instructor{}
-	err := c.BodyParser(&instructor)
+	err := json.NewDecoder(r.Body).Decode(&instructor)
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding instructor"}, http.StatusBadRequest)
 	}
-	err = db.GormDB.Model(instructor).Create(&instructor).Error
+	err = db.DB.Create(&instructor).Error
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error creating instructor"}, http.StatusInternalServerError)
 	}
 	token, err := internals.GanerateToken(instructor.Email)
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusUnauthorized)
 	}
-	var data struct {
-		user  models.Instructor
-		token string
-	}
-	data.user = instructor
-	data.token = token
-	return c.Status(200).JSON(data)
+
+	utils.SendOkResponse(w, map[string]interface{}{"user": instructor, "token": token})
 }
 
-func LogInInstructor(c *fiber.Ctx) error {
-	email := c.Query("email")
-	password := c.Query("password")
+func LogInInstructor(w http.ResponseWriter, r *http.Request) {
+	email := r.URL.Query().Get("email")
+	password := r.URL.Query().Get("password")
 	instructor := models.Instructor{}
-	err := db.GormDB.Model(instructor).Where("email=?", email).First(&instructor).Error
+	err := db.DB.Model(instructor).Where("email=?", email).First(&instructor).Error
 	if err != nil {
-		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 	}
 	if instructor.Password == password {
 		token, err := internals.GanerateToken(instructor.Email)
 		if err != nil {
 			fmt.Println(err)
 		}
-		return c.Status(200).JSON(fiber.Map{"token": token, "user": instructor})
+		utils.SendOkResponse(w, map[string]interface{}{"token": token, "user": instructor})
 	}
 
-	return c.Status(400).SendString("email or password are incorrect")
+	utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 
 }
 
-func GetInstructorsList(c *fiber.Ctx) error {
+func GetInstructorsList(w http.ResponseWriter, r *http.Request) {
+	log.Println(" dhjsbnak")
 	instructors := []models.Instructor{}
-	from := c.Query("from")
-	limit := c.Query("limit")
+	from := r.URL.Query().Get("from")
+	limit := r.URL.Query().Get("limit")
 	fromInt, err := strconv.Atoi(from)
 	if err != nil {
 		fromInt = 0
@@ -65,53 +66,44 @@ func GetInstructorsList(c *fiber.Ctx) error {
 	if err != nil {
 		limitInt = 20
 	}
-	// rows, err := db.DB.Query("SELECT * FROM instructors OFFSET $1 FETCH FIRST $2 ROWS ONLY", fromInt, limitInt)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// }
-	// defer rows.Close()
-	// for rows.Next() {
-	// 	instructor := models.Instructor{}
-	// 	err := rows.Scan(&instructor.ID, &instructor.First_name, &instructor.Last_name, &instructor.Email, &instructor.Phone, &instructor.Address, &instructor.Password)
-	// 	if err != nil {
-	// 		fmt.Println(err)
-	// 	}
-	// 	instructors = append(instructors, instructor)
-	// }
-	err = db.GormDB.Model(&instructors).Find(&instructors).Offset(fromInt).Limit(limitInt).Error
-	return c.Status(200).JSON(instructors)
+	err = db.DB.Model(&instructors).Find(&instructors).Offset(fromInt).Limit(limitInt).Error
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "error fetching instructors"}, http.StatusInternalServerError)
+	}
+	utils.SendOkResponse(w, instructors)
 }
 
-func GetSingleInstructor(c *fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+func GetSingleInstructor(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
 	instructor := models.Instructor{}
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
 	}
-	row, err := db.DB.Query("SELECT * FROM instructors WHERE id=$1", id)
+	row, err := db.DB.Raw("SELECT * FROM instructors WHERE id=$1", id).Scan(&instructor).Rows()
 	if err != nil {
-		return c.Status(203).SendString("id not exists")
+		log.Println("shmdvcjsh sjvbljdsf ljsbved")
+		utils.SendErrorResponse(w, map[string]string{"error": "id not exists"}, http.StatusNotFound)
 	}
 	defer row.Close()
 	row.Scan(&instructor)
-	return c.Status(200).JSON(instructor)
+	utils.SendOkResponse(w, instructor)
 }
 
-func UpdateInstructor(c *fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+func UpdateInstructor(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
 	}
 	instructor := models.Instructor{}
-	err = c.BodyParser(&instructor)
+	err = json.NewDecoder(r.Body).Decode(&instructor)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
 	}
-	row, err := db.DB.Query("UPDATE instructors SET first_name=$1, last_name=$2, email=$3, phone=$4, address=$5, password=$6 WHERE id=$11 RETURNING id", instructor.FirstName, instructor.LastName, instructor.Email, instructor.Phone, instructor.Address, instructor.Password, id)
+	row, err := db.DB.Raw("UPDATE instructors SET first_name=$1, last_name=$2, email=$3, phone=$4, address=$5, password=$6 WHERE id=$7 RETURNING id", instructor.FirstName, instructor.LastName, instructor.Email, instructor.Phone, instructor.Address, instructor.Password, id).Scan(&instructor).Rows()
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
 	}
 	defer row.Close()
 	row.Scan(&instructor)
-	return c.Status(200).JSON(instructor)
+	utils.SendOkResponse(w, instructor)
 }

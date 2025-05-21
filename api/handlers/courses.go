@@ -1,54 +1,51 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
 	"time"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func Add_new_course(c *fiber.Ctx) error {
+func AddNewCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
-	err := c.BodyParser(&course)
+	err := json.NewDecoder(r.Body).Decode(&course)
 	if err != nil {
-		return c.Status(400).SendString(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	err = db.GormDB.Model(course).Create(&course).Error
+	err = db.DB.Create(&course).Error
 	if err != nil {
-		return c.Status(400).SendString(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(course)
+	utils.SendOkResponse(w, course)
 }
 
-func GetCoursesList(c *fiber.Ctx) error {
+func GetCoursesList(w http.ResponseWriter, r *http.Request) {
 	courses := []models.Course{}
-	classId := c.Query("classId")
+	classId := r.URL.Query().Get("classId")
 	classesCourse := []models.ClassCourse{}
-	var from = 0
-	var limit = 20
 
-	if c.Query("from") != "" {
-		intFrom, err := strconv.Atoi(c.Query("from"))
-		if err != nil {
-			from = 0
-		}
-		from = intFrom
+	from := r.URL.Query().Get("from")
+	limit := r.URL.Query().Get("limit")
+	fromInt, err := strconv.Atoi(from)
+	if err != nil {
+		fromInt = 0
 	}
-	if c.Query("limit") != "" {
-		limitInt, err := strconv.Atoi(c.Query("limit"))
-		if err != nil {
-			from = 0
-		}
-		limit = limitInt
+	limitInt, err := strconv.Atoi(limit)
+	if err != nil {
+		limitInt = 20
 	}
 
 	if classId != "" {
 		classIdInt, err := strconv.Atoi(classId)
 		if err == nil {
-			err = db.GormDB.Preload("Course").Where("class_id= ?", classIdInt).Find(&classesCourse).Error
+			err = db.DB.Preload("Course").Where("class_id= ?", classIdInt).Find(&classesCourse).Error
 			if err != nil {
 				fmt.Println(err.Error())
 			}
@@ -57,118 +54,150 @@ func GetCoursesList(c *fiber.Ctx) error {
 			}
 		}
 	} else {
-		err := db.GormDB.Preload("Categories").Preload("Instructors").Limit(limit).Offset(from).Find(&courses).Error
+		err := db.DB.Preload("Categories").Preload("Instructors").Limit(limitInt).Offset(fromInt).Find(&courses).Error
 		if err != nil {
 			fmt.Println(err.Error())
+			utils.SendErrorResponse(w, map[string]string{"error": "error fetching courses"}, http.StatusInternalServerError)
+			return
 		}
 	}
-	return c.Status(200).JSON(courses)
+	utils.SendOkResponse(w, courses)
 }
 
-func GetSingleCourse(c *fiber.Ctx) error {
+func GetSingleCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
-	id := c.Params("id")
+	id := r.URL.Query().Get("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
-		c.Status(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
 	}
-	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", idInt).First(&course)
-	return c.Status(200).JSON(course)
+
+	db.DB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", idInt).First(&course)
+	utils.SendOkResponse(w, course)
 }
 
-func UpdateCourse(c *fiber.Ctx) error {
-	id := c.Params("id")
+func UpdateCourse(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
-		c.Status(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
 	}
 
 	course := models.Course{}
-	err = c.BodyParser(&course)
+	err = json.NewDecoder(r.Body).Decode(&course)
 	if err != nil {
-		return c.Status(500).SendString(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
+		return
 	}
 
-	db.GormDB.Model(&course).Where("id= ?", idInt).Updates(&course)
-	return c.Status(200).JSON(course)
+	db.DB.Model(&course).Where("id= ?", idInt).Updates(&course)
+	utils.SendOkResponse(w, course)
 }
 
-func GetFullCourse(c *fiber.Ctx) error {
+func GetFullCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
-
-	id := c.Params("id")
+	id := r.URL.Query().Get("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
-		c.Status(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
 	}
-	db.GormDB.Model(&course).Preload("Categories").Preload("Instructors").Preload("Modules.Lessons.Material").Where("id = ?", idInt).First(&course)
-	return c.Status(200).JSON(course)
+
+	db.DB.Model(&course).Preload("Categories").Preload("Instructors").Preload("Modules.Lessons.Material").Where("id = ?", idInt).First(&course)
+	utils.SendOkResponse(w, course)
 }
 
-func EnrollToCourse(c *fiber.Ctx) error {
-	id := c.Params("id")
-	student_id := c.Query("studentId")
+func EnrollToCourse(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	student_id := r.URL.Query().Get("studentId")
 	studentIdInt, err := strconv.Atoi(student_id)
-	studentCourse := models.StudentCourse{}
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "student id is not valid"}, http.StatusBadRequest)
+		return
 	}
+
 	course_id, err := strconv.Atoi(id)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "course id is not valid"}, http.StatusBadRequest)
+		return
 	}
+
+	studentCourse := models.StudentCourse{}
 	studentCourse.StudentId = studentIdInt
 	studentCourse.CourseId = course_id
 	studentCourse.Started_at = time.Now()
-	err = db.GormDB.Model(&studentCourse).Create(&studentCourse).Error
+
+	err = db.DB.Create(&studentCourse).Error
 	if err != nil {
 		fmt.Println(err)
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error enrolling student to course"}, http.StatusBadRequest)
+		return
 	}
-	return c.SendStatus(201)
+
+	utils.SendOkResponse(w, map[string]string{"message": "Student enrolled successfully"})
 }
 
-func GetMyCourses(c *fiber.Ctx) error {
-	student_id := c.Query("userId")
-	coursesStudent := []models.StudentCourse{}
+func GetMyCourses(w http.ResponseWriter, r *http.Request) {
+	student_id := r.URL.Query().Get("userId")
 	studentIdInt, _ := strconv.Atoi(student_id)
-	err := db.GormDB.Model(coursesStudent).Preload("Course").Where("student_id=?", studentIdInt).Find(&coursesStudent).Error
+
+	coursesStudent := []models.StudentCourse{}
+	err := db.DB.Model(coursesStudent).Preload("Course").Where("student_id=?", studentIdInt).Find(&coursesStudent).Error
 	if err != nil {
 		fmt.Println(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": "error fetching courses"}, http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(coursesStudent)
+
+	utils.SendOkResponse(w, coursesStudent)
 }
 
-func GetCoursesByClass(c *fiber.Ctx) error {
-	// classId := c.Params("classId")
-	// fmt.Printf("classId: %s", classId)
+func GetCoursesByClass(w http.ResponseWriter, r *http.Request) {
+	classId, err := strconv.Atoi(r.URL.Query().Get("classId"))
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "class id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
 	classCourse := []models.ClassCourse{}
-	classId, _ := strconv.Atoi(c.Params("classId"))
-	err := db.GormDB.Model(&classCourse).Preload("Course").Where("class_id=?", classId).Find(&classCourse).Error
+	err = db.DB.Model(&classCourse).Preload("Course").Where("class_id=?", classId).Find(&classCourse).Error
 	if err != nil {
 		fmt.Println(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": "error fetching courses"}, http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(classCourse)
+
+	utils.SendOkResponse(w, classCourse)
 }
 
-func AddtudentToCourse(c *fiber.Ctx) error {
-	id := c.Params("id")
-	student_id := c.Query("studentId")
-	studentCourse := models.StudentCourse{}
+func AddStudentToCourse(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	student_id := r.URL.Query().Get("studentId")
+
 	studentIdInt, err := strconv.Atoi(student_id)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "student id is not valid"}, http.StatusBadRequest)
+		return
 	}
+
 	course_id, err := strconv.Atoi(id)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "course id is not valid"}, http.StatusBadRequest)
+		return
 	}
+
+	studentCourse := models.StudentCourse{}
 	studentCourse.StudentId = studentIdInt
 	studentCourse.CourseId = course_id
-	err = db.GormDB.Model(&studentCourse).Create(&studentCourse).Error
+
+	err = db.DB.Create(&studentCourse).Error
 	if err != nil {
 		fmt.Println(err)
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error adding student to course"}, http.StatusBadRequest)
+		return
 	}
-	return c.SendStatus(201)
+
+	utils.SendOkResponse(w, map[string]string{"message": "Student added to course successfully"})
 }

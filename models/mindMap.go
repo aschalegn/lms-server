@@ -6,7 +6,7 @@ import (
 
 type Node struct {
 	ID        int       `json:"id"`
-	UUID      uuid.UUID `json:"uuid" gorm:"type:uuid;"`
+	UUID      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title     int       `json:"title"`
 	Data      string    `json:"data"`
 	Parent    *Node     `json:"parent"`
@@ -14,8 +14,8 @@ type Node struct {
 }
 
 type MindMap struct {
-	ID          int       `json:"id"`
-	UUID        uuid.UUID `json:"uuid" gorm:"type:uuid;"`
+	ID          int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	UUID        uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title       string    `json:"name"`
 	Nodes       []Node    `json:"owner"`
 	Description string    `json:"description"`

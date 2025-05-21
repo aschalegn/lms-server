@@ -9,8 +9,8 @@ import (
 
 type Class struct {
 	*gorm.Model
-	ID        int       `json:"id" gorm:"primaryKey"`
-	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;gen_random_uuid()"`
+	ID        int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Name      string    `json:"name"`
 	Tumnail   *string   `json:"tumnail"`
 	CoverImg  *string   `json:"coverImg"`
@@ -20,8 +20,8 @@ type Class struct {
 
 type ClassStudent struct {
 	*gorm.Model
-	ID        int       `json:"id" gorm:"primaryKey"`
-	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;gen_random_uuid()"`
+	ID        int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active    bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId   int       `json:"classId" form:"classId"`
 	Class     *Class    `json:"class" form:"class" gorm:"foreignKey: ClassId"`
@@ -31,20 +31,20 @@ type ClassStudent struct {
 
 type ClassCourse struct {
 	*gorm.Model
-	ID       int       `json:"id" gorm:"primaryKey"`
-	Uuid     uuid.UUID `json:"uuid" gorm:"type:uuid;gen_random_uuid()"`
+	ID       int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid     uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active   bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId  int       `json:"classId" form:"classId"`
-	Class    *Class    `json:"class" form:"class" gorm:"foreignKey: ClassId"`
 	CourseId int       `json:"courseId" form:"courseId"`
-	Course   *Course   `json:"course" form:"course" gorm:"foreignKey: CourseId"`
 	ForAll   bool      `json:"forAll" gorm:"default:true" `
+	Class    *Class    `json:"class" form:"class" gorm:"foreignKey: ClassId"`
+	Course   *Course   `json:"course" form:"course" gorm:"foreignKey: CourseId"`
 }
 
 type ClassQuiz struct {
 	*gorm.Model
-	ID      int       `json:"id" gorm:"primaryKey"`
-	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid;gen_random_uuid()"`
+	ID      int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active  bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId int       `json:"classId" form:"classId"`
 	Class   *Class    `json:"class" form:"class" gorm:"foreignKey: ClassId"`

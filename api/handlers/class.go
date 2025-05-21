@@ -1,102 +1,138 @@
 package handlers
 
 import (
+	"encoding/json"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func CreateClass(c *fiber.Ctx) error {
+func CreateClass(w http.ResponseWriter, r *http.Request) {
 	class := models.Class{}
-	err := c.BodyParser(&class)
+	err := json.NewDecoder(r.Body).Decode(&class)
 
 	if err != nil {
-		// fmt.Println(err)
-		return c.Status(400).JSON(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	err = db.GormDB.Create(&class).Error
+
+	err = db.DB.Create(&class).Error
 	if err != nil {
-		// fmt.Println(err)
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error creating class"}, http.StatusBadRequest)
+		return
 	}
-	return c.Status(201).JSON(class)
+
+	utils.SendOkResponse(w, class)
 }
 
 // option for filtering
-func GetClassList(c *fiber.Ctx) error {
+func GetClassList(w http.ResponseWriter, r *http.Request) {
 	classes := []models.Class{}
 
-	err := db.GormDB.Find(&classes).Error
+	err := db.DB.Find(&classes).Error
 	if err != nil {
-		return c.JSON(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
+		return
 	}
-	return c.JSON(classes)
+
+	utils.SendOkResponse(w, classes)
 }
 
-func GetClassStudentsList(c *fiber.Ctx) error {
-	student, err := strconv.Atoi(c.Params("studentId"))
+func GetClassStudentsList(w http.ResponseWriter, r *http.Request) {
+	student_id := r.URL.Query().Get("studentId")
+	student, err := strconv.Atoi(student_id)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "student id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
 	classes := []models.ClassStudent{}
-	err = db.GormDB.Model(&classes).Preload("Class").Where("student_id=?", student).Find(&classes).Error
+	err = db.DB.Model(&classes).Preload("Class").Where("student_id=?", student).Find(&classes).Error
 	if err != nil {
-		return c.JSON(err.Error())
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
+		return
 	}
-	return c.JSON(classes)
+
+	utils.SendOkResponse(w, classes)
 }
 
-func GetFullClass(c *fiber.Ctx) error {
+func GetFullClass(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	idInt, err := strconv.Atoi(id)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
 	class := models.Class{}
 	students := []models.ClassStudent{}
 	quizes := []models.ClassQuiz{}
 	courses := []models.ClassCourse{}
-	idInt, err := strconv.Atoi(c.Params("id"))
+
+	err = db.DB.Model(&class).Where("id=?", idInt).First(&class).Error
 	if err != nil {
-		return c.Status(400).JSON("error")
+		utils.SendErrorResponse(w, map[string]string{"error": "error fetching class"}, http.StatusBadRequest)
+		return
 	}
-	err = db.GormDB.Model(&class).Where("id=?", idInt).First(&class).Error
-	db.GormDB.Model(&students).Preload("Student").Where("class_id=?", idInt).Find(&students)
-	db.GormDB.Model(&quizes).Where("class_id=?", idInt).Find(&quizes)
-	db.GormDB.Model(&courses).Preload("Course").Where("class_id=?", idInt).Find(&courses)
-	//å
-	if err != nil {
-		return c.Status(400).JSON("error")
-	}
-	return c.Status(200).JSON(fiber.Map{"class": class, "students": students, "quizes": quizes, "courses": courses})
+
+	db.DB.Model(&students).Preload("Student").Where("class_id=?", idInt).Find(&students)
+	db.DB.Model(&quizes).Where("class_id=?", idInt).Find(&quizes)
+	db.DB.Model(&courses).Preload("Course").Where("class_id=?", idInt).Find(&courses)
+
+	utils.SendOkResponse(w, map[string]interface{}{
+		"class":    class,
+		"students": students,
+		"quizes":   quizes,
+		"courses":  courses,
+	})
 }
 
-func AddStudentToClass(c *fiber.Ctx) error {
+func AddStudentToClass(w http.ResponseWriter, r *http.Request) {
 	classStudent := models.ClassStudent{}
-	err := c.BodyParser(&classStudent)
+	err := json.NewDecoder(r.Body).Decode(&classStudent)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding request"}, http.StatusBadRequest)
+		return
 	}
-	if err = db.GormDB.Create(&classStudent).Error; err != nil {
-		return c.Status(400).JSON(err.Error())
+
+	if err = db.DB.Create(&classStudent).Error; err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(classStudent)
+
+	utils.SendOkResponse(w, classStudent)
 }
 
-func AddQuizToClass(c *fiber.Ctx) error {
+func AddQuizToClass(w http.ResponseWriter, r *http.Request) {
 	classQuiz := models.ClassQuiz{}
-	err := c.BodyParser(&classQuiz)
+	err := json.NewDecoder(r.Body).Decode(&classQuiz)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding request"}, http.StatusBadRequest)
+		return
 	}
-	if err = db.GormDB.Create(&classQuiz).Error; err != nil {
-		return c.Status(400).JSON(err.Error())
+
+	if err = db.DB.Create(&classQuiz).Error; err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(classQuiz)
+
+	utils.SendOkResponse(w, classQuiz)
 }
 
-func AddCourseToClass(c *fiber.Ctx) error {
+func AddCourseToClass(w http.ResponseWriter, r *http.Request) {
 	classCourse := models.ClassCourse{}
-	err := c.BodyParser(&classCourse)
+	err := json.NewDecoder(r.Body).Decode(&classCourse)
 	if err != nil {
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding request"}, http.StatusBadRequest)
+		return
 	}
-	if err = db.GormDB.Create(&classCourse).Error; err != nil {
-		return c.Status(400).JSON(err.Error())
+
+	if err = db.DB.Create(&classCourse).Error; err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(classCourse)
+
+	utils.SendOkResponse(w, classCourse)
 }

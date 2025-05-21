@@ -24,7 +24,7 @@ type User interface {
 type Student struct {
 	gorm.Model
 	ID             int64            `json:"id" gorm:"primaryKey;autoIncrement:true;unique"`
-	Uuid           uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	Uuid           uuid.UUID        `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Type           USERTYPE         `json:"type"`
 	FirstName      string           `json:"firstName"`
 	LastName       string           `json:"lastName"`
@@ -45,8 +45,8 @@ type Student struct {
 // gorm:"many2many:student_courses"
 type Instructor struct {
 	gorm.Model
-	ID           int64            `json:"id" gorm:"primaryKey"`
-	Uuid         uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	ID           int64            `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid         uuid.UUID        `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Type         USERTYPE         `json:"type"`
 	FirstName    string           `json:"firstName"`
 	LastName     string           `json:"lastName"`
@@ -65,8 +65,8 @@ type Instructor struct {
 
 type Organization struct {
 	gorm.Model
-	ID           int64          `json:"id" gorm:"primaryKey"`
-	Uuid         uuid.UUID      `json:"uuid" gorm:"type:uuid;"`
+	ID           int64          `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid         uuid.UUID      `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Type         USERTYPE       `json:"type"`
 	Name         string         `json:"name"`
 	Logo         string         `json:"logo"`

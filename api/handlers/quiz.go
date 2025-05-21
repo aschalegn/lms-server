@@ -1,65 +1,129 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewQuiz(c *fiber.Ctx) error {
-	quiz := models.Quiz{}
-	err := c.BodyParser(&quiz)
+func AddNewQuiz(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var quiz models.Quiz
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &quiz); err != nil {
 		fmt.Printf("Error parsing quiz %v", err)
-		return c.Status(400).JSON(fiber.Map{"status": 400, "message": "Error parsing quiz"})
+		utils.SendErrorResponse(w, "Error parsing quiz", http.StatusBadRequest)
+		return
 	}
-	insertedId := db.GormDB.Create(&quiz)
-	db.GormDB.First(&quiz, insertedId)
+
+	insertedId := db.DB.Create(&quiz)
+	db.DB.First(&quiz, insertedId)
 	println(insertedId)
-	return c.Status(201).JSON(quiz)
+
+	utils.SendOkResponse(w, quiz)
 }
 
-func GetAllQuizs(c *fiber.Ctx) error {
+func GetAllQuizs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	quizs := []models.Quiz{}
-	err := db.GormDB.Model(&models.Quiz{}).Find(&quizs).Preload("Quetions").Error
+	err := db.DB.Model(&models.Quiz{}).Find(&quizs).Preload("Quetions").Error
 	if err != nil {
-		panic(err)
+		utils.SendErrorResponse(w, "Error retrieving quizzes", http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(quizs)
+
+	utils.SendOkResponse(w, quizs)
 }
 
-func GetQuiz(c *fiber.Ctx) error {
+func GetQuiz(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
 	quiz := []models.Quiz{}
-	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
-		panic(err)
+	db.DB.Model(&models.Quiz{}).Preload("Quetions").Preload("Quetions.Options").Find(&quiz, id)
+
+	if len(quiz) == 0 {
+		utils.SendErrorResponse(w, "Quiz not found", http.StatusNotFound)
+		return
 	}
-	db.GormDB.Model(&models.Quiz{}).Preload("Quetions").Preload("Quetions.Options").Find(&quiz, id)
-	return c.Status(200).JSON(quiz[0])
+
+	utils.SendOkResponse(w, quiz[0])
 }
 
-func UpdateQuiz(c *fiber.Ctx) error {
-	quiz := models.Quiz{}
-	err := c.BodyParser(&quiz)
-	if err != nil {
-		panic(err)
+func UpdateQuiz(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	id, err := strconv.Atoi(c.Params("id"))
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		panic(err)
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
 	}
-	db.GormDB.Model(&quiz).Where("id= ?", id).Updates(&quiz)
-	return c.Status(200).JSON(quiz)
+
+	var quiz models.Quiz
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &quiz); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	db.DB.Model(&quiz).Where("id= ?", id).Updates(&quiz)
+
+	utils.SendOkResponse(w, quiz)
 }
 
-func DeleteQuiz(c *fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
-		panic(err)
+func DeleteQuiz(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	db.GormDB.Delete(&models.Quiz{}, id)
-	return c.SendStatus(200)
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	db.DB.Delete(&models.Quiz{}, id)
+
+	w.WriteHeader(http.StatusOK)
 }

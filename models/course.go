@@ -9,8 +9,8 @@ import (
 
 type Course struct {
 	gorm.Model
-	ID          *int             `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;"`
+	ID          int              `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	Summary     *string          `json:"summary"`
@@ -19,6 +19,7 @@ type Course struct {
 	Duration    float64          `json:"duration"`
 	IntroVideo  *string          `json:"introVideo"`
 	Defficulty  *int             `json:"defficulty"`
+	IsPublic    bool             `json:"isPublic" gorm:"defualt:true"`
 	Modules     []*Module        `json:"modules" gorm:"foreignKey:course"`
 	Assigments  []*Assigment     `json:"assigments" gorm:"foreignKey:course"`
 	Categories  []*Category      `json:"categories" gorm:"many2many:categories_courses"`
@@ -26,5 +27,4 @@ type Course struct {
 	Students    []*StudentCourse `json:"students" gorm:"many2many:student_courses"`
 	Created_at  time.Time        `json:"createdAt"`
 	Updated_at  time.Time        `json:"updatedAt"`
-	IsPublic    bool             `json:"isPublic" gorm:"defualt:true"`
 }

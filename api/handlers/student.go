@@ -1,103 +1,157 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	internals "teching_platform/internal"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewStudent(c *fiber.Ctx) error {
+func AddNewStudent(w http.ResponseWriter, r *http.Request) {
 	student := models.Student{}
-	err := c.BodyParser(&student)
+	err := json.NewDecoder(r.Body).Decode(&student)
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding student"}, http.StatusBadRequest)
+		return
 	}
-	fmt.Println(student)
+
 	hash, err := internals.HashPassword(student.Password)
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error hashing password"}, http.StatusInternalServerError)
+		return
 	}
 	student.Password = hash
-	err = db.GormDB.Model(student).Create(&student).Error
+
+	err = db.DB.Create(&student).Error
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error creating student"}, http.StatusInternalServerError)
+		return
 	}
+
 	token, err := internals.GanerateToken(student.Email)
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusUnauthorized)
+		return
 	}
-	return c.Status(201).JSON(fiber.Map{"user": student, "token": token})
+
+	utils.SendOkResponse(w, map[string]interface{}{"user": student, "token": token})
 }
 
-func LogInStudent(c *fiber.Ctx) error {
-	email := c.Query("email")
-	password := c.Query("password")
+func LogInStudent(w http.ResponseWriter, r *http.Request) {
+	email := r.URL.Query().Get("email")
+	password := r.URL.Query().Get("password")
 	student := models.Student{}
-	err := db.GormDB.Model(student).Where("email=?", email).First(&student).Error
+	err := db.DB.Model(student).Where("email=?", email).First(&student).Error
 	if err != nil {
-		return c.Status(400).JSON("not found")
+		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
+		return
 	}
-	// fmt.Println()
-	decrypt, _ := internals.DencryptPassword(student.Password, password)
 
+	decrypt, _ := internals.DencryptPassword(student.Password, password)
 	if decrypt {
 		token, err := internals.GanerateToken(student.Email)
 		if err != nil {
 			fmt.Println(err)
+			utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusInternalServerError)
+			return
 		}
-		return c.Status(200).JSON(fiber.Map{"user": student, "token": token, "role": "student"})
+		utils.SendOkResponse(w, map[string]interface{}{"user": student, "token": token, "role": "student"})
+		return
 	}
-	return c.Status(400).SendString("email or password is incorrect")
+
+	utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 }
 
-func GetStudentsList(c *fiber.Ctx) error {
+func GetStudentsList(w http.ResponseWriter, r *http.Request) {
 	students := []models.Student{}
-	var from int
-	var limit int
-	if c.Query("from") != "" {
-		from, _ = strconv.Atoi(c.Query("from"))
-	} else {
-		from = 0
+	from := r.URL.Query().Get("from")
+	limit := r.URL.Query().Get("limit")
+	fromInt, err := strconv.Atoi(from)
+	if err != nil {
+		fromInt = 0
 	}
-	if c.Query("limit") != "" {
-		limit, _ = strconv.Atoi(c.Query("limit"))
-	} else {
-		limit = 20
+	limitInt, err := strconv.Atoi(limit)
+	if err != nil {
+		limitInt = 20
 	}
-	err := db.GormDB.Model(students).Offset(from * limit).Limit(limit).Find(&students).Error
+
+	err = db.DB.Model(&students).Offset(fromInt * limitInt).Limit(limitInt).Find(&students).Error
 	if err != nil {
 		fmt.Println(err)
-		c.Status(400).SendString("error")
+		utils.SendErrorResponse(w, map[string]string{"error": "error fetching students"}, http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(students)
+
+	utils.SendOkResponse(w, students)
 }
 
-func GetSinglestudent(c *fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+func GetSingleStudent(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
 	student := models.Student{}
 	classes := []models.ClassStudent{}
 	courses := []models.StudentCourse{}
-	if err != nil {
-		return c.SendStatus(400)
-	}
-	err = db.GormDB.Model(&student).Where("id", id).First(&student).Error
+
+	err = db.DB.Model(&student).Where("id", id).First(&student).Error
 	if err != nil {
 		fmt.Println(err)
-		return c.Status(203).SendString("id not exists")
+		utils.SendErrorResponse(w, map[string]string{"error": "id not exists"}, http.StatusNotFound)
+		return
 	}
-	err = db.GormDB.Model(&classes).Where("student_id", id).First(&classes).Error
-	err = db.GormDB.Model(&courses).Where("student_id", id).First(&courses).Error
-	return c.Status(200).JSON(fiber.Map{"student": student, "classes": classes})
+
+	db.DB.Model(&classes).Where("student_id", id).Find(&classes)
+	db.DB.Model(&courses).Where("student_id", id).Find(&courses)
+
+	utils.SendOkResponse(w, map[string]interface{}{"student": student, "classes": classes})
 }
 
-func UpdateStudent(c *fiber.Ctx) error {
-	return nil
+func UpdateStudent(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
+	student := models.Student{}
+	err = json.NewDecoder(r.Body).Decode(&student)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "error decoding student"}, http.StatusBadRequest)
+		return
+	}
+
+	err = db.DB.Model(&student).Where("id = ?", id).Updates(student).Error
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "error updating student"}, http.StatusInternalServerError)
+		return
+	}
+
+	utils.SendOkResponse(w, student)
 }
 
-func DeleteStudent(c *fiber.Ctx) error {
-	return nil
+func DeleteStudent(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
+	}
+
+	err = db.DB.Delete(&models.Student{}, id).Error
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "error deleting student"}, http.StatusInternalServerError)
+		return
+	}
+
+	utils.SendOkResponse(w, map[string]string{"message": "Student deleted successfully"})
 }

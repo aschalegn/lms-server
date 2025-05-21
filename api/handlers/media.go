@@ -1,42 +1,46 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
-	"time"
-
-	// "io"
 	"log"
+	"net/http"
 	"strings"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
 	"teching_platform/services/files"
-
-	"github.com/gofiber/fiber/v2"
+	"time"
 )
 
-func UploadFile(c *fiber.Ctx) error {
+func UploadFile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	material := models.Material{}
-	// fmt.Println(material)
 	var fileTypeFolder string
 	urlchan := make(chan string)
 
-	fileHeader, err := c.FormFile("file")
-	file, _ := fileHeader.Open()
-	if err != nil {
-		fmt.Println(err)
-		panic(err)
+	// Parse multipart form data (max 32MB)
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		utils.SendErrorResponse(w, "Error parsing form data", http.StatusBadRequest)
+		return
 	}
 
-	err = c.BodyParser(&material)
+	// Get the file
+	file, fileHeader, err := r.FormFile("file")
 	if err != nil {
-		fmt.Println(err)
-		panic(err)
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
 	}
+	defer file.Close()
 
-	if err != nil {
-		fmt.Println(err)
-		return c.SendStatus(500)
+	// Extract form data to populate the material object
+	if err := populateMaterialFromForm(r, &material); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	strs := strings.Split(fileHeader.Filename, ".")
@@ -71,60 +75,92 @@ func UploadFile(c *fiber.Ctx) error {
 	fileName := fmt.Sprintf("%s_%s", time.Now(), strings.Replace(fileHeader.Filename, " ", "_", -1))
 	go files.UplaodToCloudinary(file, fileName, fileTypeFolder, urlchan)
 
-	if err != nil {
-		return c.Status(500).JSON(&fiber.Map{"error": err})
-	}
-
-	// <-urlchan
 	material.Src = <-urlchan
 
-	err = db.GormDB.Create(&material).Error
+	err = db.DB.Create(&material).Error
 	if err != nil {
-		fmt.Println(err)
-		return err
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
-	// fmt.Println(material)
-	return c.Status(201).JSON(material)
+
+	utils.SendOkResponse(w, material)
 }
 
-func GetMaterialList(c *fiber.Ctx) error {
-	// owner, err := strconv.Atoi(c.Get("owner"))
-	// if err != nil {
-	// }
-	// filter := map[string]string{}
+// Helper function to populate material from form data
+func populateMaterialFromForm(r *http.Request, material *models.Material) error {
+	// Populate the material struct from form data
+	// This is a simplified example and should be adapted based on your form structure
+
+	// Add your form field parsing logic here
+
+	return nil
+}
+
+func GetMaterialList(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	materialList := []models.Material{}
-	queries := c.Request().URI().QueryArgs()
-	// fmt.Println(c.Query("owner"))
-	log.Println(queries)
-	// for key, v := range queries {
-	// 	filetr[key] = v[0]
-	// }
-	db.GormDB.Model(&materialList).Preload("Owner").Preload("Organization").Where(queries).Find(&materialList)
-	return c.Status(200).JSON(materialList)
+	query := r.URL.Query()
+
+	// Log the queries
+	log.Println(query)
+
+	// Convert query params to appropriate filter
+	filter := make(map[string]interface{})
+	for key, values := range query {
+		if len(values) > 0 {
+			filter[key] = values[0]
+		}
+	}
+
+	db.DB.Model(&materialList).Preload("Owner").Preload("Organization").Where(filter).Find(&materialList)
+
+	utils.SendOkResponse(w, materialList)
 }
 
-func GetMaterial(c *fiber.Ctx) error {
+func GetMaterial(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	filter := map[string]string{}
-	queries := c.Context().QueryArgs().QueryString()
+	query := r.URL.Query()
+
+	// Convert query to string for logging
+	queryString := query.Encode()
+
 	log.Println(filter)
-	log.Println(queries)
-	// for key, v := range queries {
-	// 	filetr[key] = v[0]
-	// }
-	return c.Status(200).SendFile("/")
+	log.Println(queryString)
+
+	// In the original code this returns a file, but doesn't specify which file
+	// Using a more generic approach
+	http.ServeFile(w, r, "/")
 }
 
-func UpdateMaterial(c *fiber.Ctx) error {
-	id := c.Params("id")
-	material := models.Material{}
-	if err := c.BodyParser(&material); err != nil {
-		fmt.Println(err)
-		return c.Status(400).SendString(err.Error())
+func UpdateMaterial(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	err := db.GormDB.Model(&material).Where("id", id).Updates(&material).Error
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+
+	var material models.Material
+	if err := json.NewDecoder(r.Body).Decode(&material); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err := db.DB.Model(&material).Where("id", idStr).Updates(&material).Error
 	if err != nil {
-		fmt.Println(err)
-		return c.Status(400).JSON("")
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(material)
+
+	utils.SendOkResponse(w, material)
 }

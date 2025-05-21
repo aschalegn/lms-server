@@ -1,64 +1,123 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewQuetion(c *fiber.Ctx) error {
-	quetion := models.Quetion{}
-	err := c.BodyParser(&quetion)
+func AddNewQuetion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var quetion models.Quetion
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &quetion); err != nil {
 		fmt.Printf("Error parsing quetion %v", err)
-		return c.Status(400).JSON(fiber.Map{"status": 400, "message": "Error parsing quetion"})
+		utils.SendErrorResponse(w, "Error parsing quetion", http.StatusBadRequest)
+		return
 	}
-	insertedId := db.GormDB.Create(&quetion)
-	db.GormDB.First(&quetion, insertedId).Preload("QOption")
-	return c.Status(201).JSON(quetion)
+
+	insertedId := db.DB.Create(&quetion)
+	db.DB.First(&quetion, insertedId).Preload("QOption")
+
+	utils.SendOkResponse(w, quetion)
 }
 
-func GetAllQuetions(c *fiber.Ctx) error {
+func GetAllQuetions(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	quetions := []models.Quetion{}
-	err := db.GormDB.Find(&quetions)
+	err := db.DB.Find(&quetions)
 	if err != nil {
-		panic(err)
+		utils.SendErrorResponse(w, "Error retrieving questions", http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(quetions)
+
+	utils.SendOkResponse(w, quetions)
 }
 
-func GetQuetion(c *fiber.Ctx) error {
+func GetQuetion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
 	quetion := models.Quetion{}
-	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
-		panic(err)
-	}
-	db.GormDB.First(&quetion, id)
-	return c.Status(200).JSON(quetion)
+	db.DB.First(&quetion, id)
+
+	utils.SendOkResponse(w, quetion)
 }
 
-func UpdateQuetion(c *fiber.Ctx) error {
-	quetion := models.Quetion{}
-	err := c.BodyParser(&quetion)
-	if err != nil {
-		panic(err)
+func UpdateQuetion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	id, err := strconv.Atoi(c.Params("id"))
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		panic(err)
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
 	}
-	db.GormDB.Model(&quetion).Where("id=?", id).Updates(&quetion)
-	return c.Status(200).JSON(quetion)
+
+	var quetion models.Quetion
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &quetion); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	db.DB.Model(&quetion).Where("id=?", id).Updates(&quetion)
+
+	utils.SendOkResponse(w, quetion)
 }
 
-func DeleteQuetion(c *fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
-		panic(err)
+func DeleteQuetion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	db.GormDB.Delete(&models.Quetion{}, id)
-	return c.SendStatus(200)
+
+	// Assuming path param is extracted elsewhere
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	db.DB.Delete(&models.Quetion{}, id)
+
+	w.WriteHeader(http.StatusOK)
 }

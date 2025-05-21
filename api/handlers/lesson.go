@@ -1,69 +1,132 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewLesson(c *fiber.Ctx) error {
-	lesson := models.Lesson{}
-	if err := c.BodyParser(&lesson); err != nil {
-		return c.Status(500).SendString(err.Error())
+func AddNewLesson(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
+
+	var lesson models.Lesson
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &lesson); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	// fmt.Println(lesson.Material)
 	fmt.Println(lesson.Module)
-	db.GormDB.Create(&lesson)
-	return c.Status(200).JSON(lesson)
+	db.DB.Create(&lesson)
+	utils.SendOkResponse(w, lesson)
 }
 
-func GetLessonsList(c *fiber.Ctx) error {
+func GetLessonsList(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	lessons := []models.Lesson{}
-	courseID := c.Query("course_id")
-	var from int
-	var limit int
-	if c.Query("from") != "" {
-		fromInt, err := strconv.Atoi(c.Query("from"))
+	query := r.URL.Query()
+	courseID := query.Get("course_id")
+
+	var from, limit int
+
+	if fromStr := query.Get("from"); fromStr != "" {
+		fromInt, err := strconv.Atoi(fromStr)
 		if err != nil {
 			from = 0
+		} else {
+			from = fromInt
 		}
-		from = fromInt
 	}
-	if c.Query("limit") != "" {
-		limitInt, err := strconv.Atoi(c.Query("limit"))
+
+	if limitStr := query.Get("limit"); limitStr != "" {
+		limitInt, err := strconv.Atoi(limitStr)
 		if err != nil {
 			limit = 20
+		} else {
+			limit = limitInt
 		}
-		limit = limitInt
 	}
-	db.GormDB.Offset(from).Limit(limit).Where("course= ?", courseID).Find(&lessons)
 
-	c.Response().Header.Add("Access-Control-Expose-Headers", "Content-Range")
-	c.Set("Content-Range", "lessons %d-%d/200")
-	return c.Status(200).JSON(lessons)
+	err := db.DB.Offset(from).Limit(limit).Where("course= ?", courseID).Find(&lessons).Error
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Access-Control-Expose-Headers", "Content-Range")
+	w.Header().Set("Content-Range", "lessons %d-%d/200")
+	utils.SendOkResponse(w, lessons)
 }
 
-func GetSingleLesson(c *fiber.Ctx) error {
+func GetSingleLesson(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Assuming path param is extracted elsewhere, similar to the assignment handlers
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
 	lesson := models.Lesson{}
-	id, _ := strconv.Atoi(c.Params("id"))
-	db.GormDB.Model(&lesson).Preload("Material").Where("id= ?", id).First(&lesson)
-	return c.Status(200).JSON(lesson)
+	err = db.DB.Model(&lesson).Preload("Material").Where("id= ?", id).First(&lesson).Error
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusNotFound)
+		return
+	}
+
+	utils.SendOkResponse(w, lesson)
 }
 
-func UpdateLesson(c *fiber.Ctx) error {
-	id := c.Params("id")
-	lesson := models.Lesson{}
-	if err := c.BodyParser(&lesson); err != nil {
-		fmt.Println(err)
-		return c.Status(400).SendString(err.Error())
+func UpdateLesson(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	err := db.GormDB.Model(&lesson).Where("id", id).Updates(&lesson).Error
+
+	// Assuming path param is extracted elsewhere, similar to GetSingleLesson
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+
+	var lesson models.Lesson
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &lesson); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err = db.DB.Model(&lesson).Where("id", idStr).Updates(&lesson).Error
 	if err != nil {
 		fmt.Println(err)
-		return c.Status(400).JSON("")
+		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(lesson)
+
+	utils.SendOkResponse(w, lesson)
 }

@@ -1,56 +1,75 @@
 package handlers
 
 import (
+	"net/http"
 	"strings"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	internals "teching_platform/internal"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func GetUserAtFirst(c *fiber.Ctx) error {
-	role := c.Params("role")
+func GetUserAtFirst(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Assuming path param is extracted elsewhere
+	role := r.PathValue("role") // Go 1.22+ supports this; use your router's method if different
+
 	student := models.Student{}
 	instructor := models.Instructor{}
-	token := c.Get("Authorization")
-	if token == "" {
-		return c.Status(401).SendString("unauthorized")
+
+	authHeader := r.Header.Get("Authorization")
+	if authHeader == "" {
+		utils.SendErrorResponse(w, "Unauthorized", http.StatusUnauthorized)
+		return
 	}
 
-	tokenStr := strings.Split(token, " ")[1]
+	tokenParts := strings.Split(authHeader, " ")
+	if len(tokenParts) != 2 {
+		utils.SendErrorResponse(w, "Invalid token format", http.StatusUnauthorized)
+		return
+	}
 
-	if email, err := internals.ParseJwt(tokenStr); err == nil {
-		switch role {
-		case "student":
-			err = db.GormDB.Model(student).Where("email=?", email).First(&student).Error
-			if err == nil {
-				return c.Status(200).JSON(student)
-			} else {
-				return c.Status(401).SendString("Unautorized")
-			}
-		case "instructor":
-			err = db.GormDB.Model(instructor).Where("email=?", email).First(&instructor).Error
-			if err == nil {
-				return c.Status(200).JSON(instructor)
-			} else {
-				return c.Status(401).SendString("Unautorized")
-			}
+	tokenStr := tokenParts[1]
+
+	email, err := internals.ParseJwt(tokenStr)
+	if err != nil {
+		utils.SendErrorResponse(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	switch role {
+	case "student":
+		err = db.DB.Model(student).Where("email=?", email).First(&student).Error
+		if err == nil {
+			utils.SendOkResponse(w, student)
+		} else {
+			utils.SendErrorResponse(w, "Unauthorized", http.StatusUnauthorized)
 		}
+	case "instructor":
+		err = db.DB.Model(instructor).Where("email=?", email).First(&instructor).Error
+		if err == nil {
+			utils.SendOkResponse(w, instructor)
+		} else {
+			utils.SendErrorResponse(w, "Unauthorized", http.StatusUnauthorized)
+		}
+	default:
+		utils.SendErrorResponse(w, "Invalid role", http.StatusBadRequest)
 	}
-	return c.Status(401).SendString("UnAuthorized")
 }
 
-func LogInUser(c fiber.Ctx) (interface{}, error) {
-	// role := c.Params("role")
-	// user := models.Auth{}
-	// dom := models.Auth{}
+func LogInUser(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 
-	// if role == "student" {
-	// 	user = models.Student{}
-	// } else {
-	// 	user = models.Instructor{}
-	// }
-	// user.logIn()
-	return models.Student{}, nil
+	// TODO: Implement user login
+	// The original function was incomplete, returning only models.Student{}, nil
+
+	student := models.Student{}
+	utils.SendOkResponse(w, student)
 }

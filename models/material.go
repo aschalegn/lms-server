@@ -25,9 +25,9 @@ const (
 
 type Material struct {
 	gorm.Model
-	ID             int           `form:"id" json:"id" gorm:"primaryKey"`
+	ID             int           `form:"id" json:"id" gorm:"primaryKey;autoIncrement"`
 	Title          string        `form:"title" json:"title"`
-	Uuid           uuid.UUID     `form:"uuid" json:"uuid"`
+	Uuid           uuid.UUID     `form:"uuid" json:"uuid" gorm:"default:uuid_generate_v4()"`
 	Src            string        `form:"file" json:"src"`
 	Type           Type          `form:"type" json:"type"`
 	OwnerId        int           `form:"owner" json:"ownerId"`

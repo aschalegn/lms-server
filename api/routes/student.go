@@ -1,15 +1,15 @@
 package routes
 
 import (
+	"net/http"
 	"teching_platform/api/handlers"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func StudentRouter(c *fiber.Ctx) error {
-	app := c.App()
-	app.Post("/", handlers.AddNewStudent)
-	app.Get("/", handlers.GetStudentsList)
-	app.Get("/", handlers.LogInStudent)
-	return nil
+func StudentMux() http.Handler {
+	studentMux := http.NewServeMux()
+	studentMux.HandleFunc("POST /", handlers.AddNewStudent)
+	studentMux.HandleFunc("GET /", handlers.GetStudentsList)
+	studentMux.HandleFunc("POST /login", handlers.LogInStudent)
+
+	return http.StripPrefix("/api/v1/students", studentMux)
 }

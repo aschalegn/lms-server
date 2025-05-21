@@ -17,7 +17,7 @@ func AddNewModule(c *fiber.Ctx) error {
 		fmt.Println(err)
 		return c.Status(500).SendString(err.Error())
 	}
-	err = db.GormDB.Create(&module).Error
+	err = db.DB.Create(&module).Error
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -43,7 +43,7 @@ func GetModulesList(c *fiber.Ctx) error {
 		}
 		limit = limitInt
 	}
-	db.GormDB.Model(&modules).Preload("Lessons").Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
+	db.DB.Model(&modules).Preload("Lessons").Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
 	return c.Status(200).JSON(modules)
 
 }
@@ -55,7 +55,7 @@ func GetSingleModule(c *fiber.Ctx) error {
 	if err != nil {
 		panic(err)
 	}
-	db.GormDB.Model(&module).Preload("Lessons").Where("id= ?", idInt).First(&module)
+	db.DB.Model(&module).Preload("Lessons").Where("id= ?", idInt).First(&module)
 	return c.Status(200).JSON(module)
 }
 
@@ -67,6 +67,6 @@ func UpdateModule(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	db.GormDB.Model(&module).Where("id= ?", id).Updates(&module)
+	db.DB.Model(&module).Where("id= ?", id).Updates(&module)
 	return c.Status(200).JSON(module)
 }

@@ -9,8 +9,8 @@ import (
 
 type Category struct {
 	gorm.Model
-	ID          int       `json:"id" gorm:"primaryKey"`
-	Uuid        uuid.UUID `json:"uuid" gorm:"type:uuid;"`
+	ID          int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid        uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title       int       `json:"title"`
 	Description int       `json:"description"`
 	Courses     []*Course `json:"courses" gorm:"many2many:categories_courses"`

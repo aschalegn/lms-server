@@ -9,8 +9,8 @@ import (
 
 type Message struct {
 	gorm.Model
-	ID         int       `json:"id" gorm:"primaryKey"`
-	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid;"`
+	ID         int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	User       *Student  `json:"user"`
 	Body       string    `json:"body"`
 	Topic      string    `json:"topic"`

@@ -3,106 +3,150 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewAssigment(c *fiber.Ctx) error {
-	assigment := models.Assigment{}
-	if err := c.BodyParser(&assigment); err != nil {
-		return c.Status(500).SendString(err.Error())
+func AddNewAssigment(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	// jsonImage, err := json.Marshal(&assigment.Image)
-	// if err != nil {
-	// 	panic(err)
-	// }
-	// if err = db.DB.QueryRow("INSERT INTO assigments (name, description,image,, duration, answer) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-	// 	assigment.Name, assigment.Description, jsonImage, assigment.Duration, &assigment.Answer).Scan(&assigment.ID); err != nil {
-	// 	fmt.Println(err)
-	// }
-	if err := db.GormDB.Model(&assigment).Create(assigment).Error; err != nil {
+
+	var assigment models.Assigment
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := json.Unmarshal(body, &assigment); err != nil {
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := db.DB.Model(&assigment).Create(assigment).Error; err != nil {
 		fmt.Println(err)
-		return c.SendStatus(400)
+		utils.SendErrorResponse(w, "Bad request", http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(assigment)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(assigment)
 }
 
-func GetAssigmentsList(c *fiber.Ctx) error {
+func GetAssigmentsList(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	assigments := []models.Assigment{}
-	courseID := c.Query("course_id")
-	var from int
-	var limit int
-	if c.Query("from") != "" {
-		i, _ := strconv.Atoi(c.Query("from"))
+	query := r.URL.Query()
+	courseID := query.Get("course_id")
+
+	var from, limit int
+
+	if fromStr := query.Get("from"); fromStr != "" {
+		i, _ := strconv.Atoi(fromStr)
 		from = i
 	} else {
 		from = 0
 	}
-	if c.Query("limit") != "" {
-		i, _ := strconv.Atoi(c.Query("from"))
+
+	if limitStr := query.Get("limit"); limitStr != "" {
+		i, _ := strconv.Atoi(limitStr)
 		limit = i
 	} else {
 		limit = 20
 	}
-	// rows, err := db.DB.Query("SELECT * FROM assigments WHERE course_id=$1 ORDER BY id DESC OFFSET $2 LIMIT $3", courseID, from, limit)
-	// if courseID == "" {
-	// 	rows, err = db.DB.Query("SELECT * FROM assigments OFFSET CAST($1 AS INTEGER) FETCH FIRST CAST($2 AS INTEGEr) ROWS ONLY", from, limit)
-	// }
-	err := db.GormDB.Model(&assigments).Where("courseId=?", courseID).Offset(from).Limit(limit)
+
+	err := db.DB.Model(&assigments).Where("courseId=?", courseID).Offset(from).Limit(limit)
 	if err != nil {
 		fmt.Println(err)
+		utils.SendErrorResponse(w, "Bad request", http.StatusBadRequest)
+		return
 	}
-	// defer rows.Close()
-	// for rows.Next() {
-	// 	assigment := models.Assigment{}
-	// 	err := rows.Scan(&assigment.ID, &assigment.Name, &assigment.Description, &assigment.Duration, &assigment.IsCompleted, &assigment.Answer)
-	// 	if err != nil {
-	// 		fmt.Println(err)
-	// 	}
-	// 	assigments = append(assigments, assigment)
-	// }
-	c.Response().Header.Add("Access-Control-Expose-Headers", "Content-Range")
-	// c.Set("Content-Range", "assigments %d-%d/200")
-	return c.Status(200).JSON(assigments)
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Expose-Headers", "Content-Range")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(assigments)
+	utils.SendOkResponse(w, assigments)
 }
 
-func GetSingleAssigment(c *fiber.Ctx) error {
-	id := c.Params("id")
-	idInt, err := strconv.Atoi(id)
-	if err != nil {
-		c.Status(400)
+func GetSingleAssigment(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
+
+	// Assuming path param is extracted elsewhere, for example using gorilla/mux or httprouter
+	// This example assumes ID is passed as /assignments/{id} and parsed before this handler
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idInt, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
 	assigment := models.Assigment{}
-	err = db.DB.QueryRow("SELECT * FROM assigments WHERE id=$1", idInt).Scan(&assigment.ID, &assigment.Name, &assigment.Description, &assigment.Duration,
-		&assigment.Created_at, &assigment.Updated_at, &assigment.IsCompleted)
+	err = db.DB.Raw("SELECT * FROM assigments WHERE id=$1", idInt).Scan(&assigment).Error
 	if err != nil {
-		c.Status(400)
+		http.Error(w, "Not found", http.StatusBadRequest)
+		return
 	}
-	return c.Status(200).JSON(assigment)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(assigment)
 }
 
-func UpdateAssigment(c *fiber.Ctx) error {
-	id := c.Params("id")
-	idInt, err := strconv.Atoi(id)
+func UpdateAssigment(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Assuming path param is extracted elsewhere, similar to GetSingleAssigment
+	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idInt, err := strconv.Atoi(idStr)
 	if err != nil {
-		c.Status(400)
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
 	}
-	assigment := models.Assigment{}
-	if err = c.BodyParser(&assigment); err != nil {
-		return c.Status(500).SendString(err.Error())
+
+	var assigment models.Assigment
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
+
+	if err := json.Unmarshal(body, &assigment); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	jsonImage, err := json.Marshal(&assigment.Image)
 	if err != nil {
-		panic(err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
-	_, err = db.DB.Query("UPDATE assigments SET title=$1, description=$2, image=$3, course=$4, duration=$5, material=$6 WHERE id=$7",
-		&assigment.Name, &assigment.Description, &assigment.Image, &assigment.Course, &assigment.Duration, jsonImage, idInt)
+
+	_, err = db.DB.Raw("UPDATE assigments SET title=$1, description=$2, image=$3, course=$4, duration=$5, material=$6 WHERE id=$7",
+		&assigment.Name, &assigment.Description, &assigment.Image, &assigment.Course, &assigment.Duration, jsonImage, idInt).Scan(&assigment).Rows()
 	if err != nil {
-		panic(err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
-	return c.Status(200).JSON(assigment)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(assigment)
 }

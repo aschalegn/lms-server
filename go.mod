@@ -4,7 +4,6 @@ go 1.22.6
 
 require (
 	github.com/dgrijalva/jwt-go v3.2.0+incompatible //
-	github.com/gofiber/fiber/v2 v2.35.0 //
 	github.com/lib/pq v1.10.6 //
 	golang.org/x/crypto v0.3.0 //
 )
@@ -37,4 +36,5 @@ require (
 require (
 	github.com/creasty/defaults v1.5.1 // indirect
 	github.com/gorilla/schema v1.2.0 // indirect
+	github.com/rs/cors v1.11.1 // indirect
 )

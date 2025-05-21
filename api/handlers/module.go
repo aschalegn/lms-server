@@ -1,72 +1,77 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strconv"
 	"teching_platform/api/db"
+	"teching_platform/api/utils"
 	"teching_platform/models"
-
-	"github.com/gofiber/fiber/v2"
 )
 
-func AddNewModule(c *fiber.Ctx) error {
+func AddNewModule(w http.ResponseWriter, r *http.Request) {
 	module := models.Module{}
 
-	err := c.BodyParser(&module)
+	err := json.NewDecoder(r.Body).Decode(&module)
 	if err != nil {
 		fmt.Println(err)
-		return c.Status(500).SendString(err.Error())
+		utils.SendErrorResponse(w, map[string]any{"msg": "kjhbn"}, http.StatusInternalServerError)
+		return
 	}
 	err = db.DB.Create(&module).Error
 	if err != nil {
 		fmt.Println(err)
 	}
-	return c.Status(200).JSON(module)
+	utils.SendOkResponse(w, module)
 }
 
-func GetModulesList(c *fiber.Ctx) error {
+func GetModulesList(w http.ResponseWriter, r *http.Request) {
 	modules := []models.Module{}
-	courseID := c.Query("course_id")
+	courseID := r.PathValue("course_id")
 	var from int
 	limit := 20
-	if c.Query("from") != "" {
-		fromInt, err := strconv.Atoi(c.Query("from"))
+	query := r.URL.Query()
+	if query.Get("from") != "" {
+		fromInt, err := strconv.Atoi(query.Get("from"))
 		if err != nil {
 			from = 0
 		}
 		from = fromInt
 	}
-	if c.Query("limit") != "" {
-		limitInt, err := strconv.Atoi(c.Query("limit"))
+	if query.Get("limit") != "" {
+		limitInt, err := strconv.Atoi(query.Get("limit"))
 		if err != nil {
 			limit = 0
 		}
 		limit = limitInt
 	}
 	db.DB.Model(&modules).Preload("Lessons").Where("course= ?", courseID).Offset(from).Limit(limit).Find(&modules)
-	return c.Status(200).JSON(modules)
 
+	utils.SendOkResponse(w, modules)
 }
 
-func GetSingleModule(c *fiber.Ctx) error {
+func GetSingleModule(w http.ResponseWriter, r *http.Request) {
 	module := models.Module{}
-	id := c.Params("id")
+	id := r.PathValue("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
 		panic(err)
 	}
 	db.DB.Model(&module).Preload("Lessons").Where("id= ?", idInt).First(&module)
-	return c.Status(200).JSON(module)
+	utils.SendOkResponse(w, module)
+
 }
 
-func UpdateModule(c *fiber.Ctx) error {
+func UpdateModule(w http.ResponseWriter, r *http.Request) {
 	module := models.Module{}
-	id := c.Params("id")
+	id := r.PathValue("id")
 
-	err := c.BodyParser(&module)
+	err := json.NewDecoder(r.Body).Decode(&module)
 	if err != nil {
-		return c.Status(500).SendString(err.Error())
+		utils.SendErrorResponse(w, map[string]any{"msg": "kjhbn"}, http.StatusInternalServerError)
+
 	}
 	db.DB.Model(&module).Where("id= ?", id).Updates(&module)
-	return c.Status(200).JSON(module)
+	utils.SendOkResponse(w, module)
 }

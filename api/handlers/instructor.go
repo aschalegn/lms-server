@@ -18,11 +18,13 @@ func AddNewInstructor(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fmt.Println(err)
 		utils.SendErrorResponse(w, map[string]string{"error": "error decoding instructor"}, http.StatusBadRequest)
+		return
 	}
 	err = db.DB.Create(&instructor).Error
 	if err != nil {
 		fmt.Println(err)
 		utils.SendErrorResponse(w, map[string]string{"error": "error creating instructor"}, http.StatusInternalServerError)
+		return
 	}
 	token, err := internals.GanerateToken(instructor.Email)
 	if err != nil {
@@ -34,19 +36,31 @@ func AddNewInstructor(w http.ResponseWriter, r *http.Request) {
 }
 
 func LogInInstructor(w http.ResponseWriter, r *http.Request) {
-	email := r.URL.Query().Get("email")
-	password := r.URL.Query().Get("password")
+
+	type Body struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
 	instructor := models.Instructor{}
-	err := db.DB.Model(instructor).Where("email=?", email).First(&instructor).Error
+	body := Body{}
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusBadRequest)
+		return
+	}
+
+	err = db.DB.Model(instructor).Where("email=?", body.Email).First(&instructor).Error
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
+		return
 	}
-	if instructor.Password == password {
-		token, err := internals.GanerateToken(instructor.Email)
+	if instructor.Password == body.Password {
+		token, err := internals.GanerateToken(instructor.Password)
 		if err != nil {
 			fmt.Println(err)
 		}
 		utils.SendOkResponse(w, map[string]interface{}{"token": token, "user": instructor})
+		return
 	}
 
 	utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)

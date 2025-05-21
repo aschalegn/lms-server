@@ -8,6 +8,8 @@ import (
 	"teching_platform/api/db"
 	middlewares "teching_platform/api/middleware"
 	"teching_platform/api/routes"
+
+	"github.com/rs/cors"
 )
 
 func main() {
@@ -15,17 +17,19 @@ func main() {
 	db.Init()
 	router := http.NewServeMux()
 	PortString := ":2000"
+	handlers := cors.New(cors.Options{
+		AllowCredentials: true,
+		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		AllowOriginFunc: func(origin string) bool {
+			return true
+		},
+		AllowedMethods: []string{"GET", "POST", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"},
+	}).Handler(router)
+
 	server := http.Server{
 		Addr:    PortString,
-		Handler: middlewares.LoggerMiddleware(router),
+		Handler: middlewares.LoggerMiddleware(handlers),
 	}
-
-	// Set up CORS
-	// server.Use(cors.New(cors.Config{
-	// 	AllowCredentials: true,
-	// 	AllowOrigins:     "*",
-	// 	AllowMethods:     "GET,POST,HEAD,PUT,DELETE,PATCH",
-	// }))
 
 	router.Handle("/api/v1/students/", routes.StudentMux())
 	router.HandleFunc("/api/v1/test", func(w http.ResponseWriter, r *http.Request) {
@@ -38,6 +42,6 @@ func main() {
 	router.Handle("/api/v1/lessons/", routes.LessonMux())
 	router.Handle("/api/v1/media/", routes.MediaMux())
 	router.Handle("/api/v1/questions/", routes.QuestionsMux())
-	// server.Handle("/api/v1/modules", routes.())
+	router.Handle("/api/v1/modules/", routes.ModuleMux())
 	log.Fatal(server.ListenAndServe())
 }

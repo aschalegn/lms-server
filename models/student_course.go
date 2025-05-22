@@ -9,7 +9,7 @@ import (
 
 type StudentCourse struct {
 	gorm.Model
-	ID         uint      `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID         uint      `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	StudentId  int       `json:"studentId" form:"studentId"`
 	CourseId   int       `json:"courseId" form:"courseId"`
@@ -26,7 +26,7 @@ type StudentCourse struct {
 
 type LessonCourse struct {
 	gorm.Model
-	ID         uint      `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID         uint      `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid       uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	LessonId   int       `json:"lessonId" form:"lessonId"`
 	Lesson     *Lesson   `json:"lesson" form:"lesson" gorm:"foreignKey: LessonId"`

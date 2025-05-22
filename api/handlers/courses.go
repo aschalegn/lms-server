@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"teching_platform/api/db"
@@ -28,11 +29,11 @@ func AddNewCourse(w http.ResponseWriter, r *http.Request) {
 
 func GetCoursesList(w http.ResponseWriter, r *http.Request) {
 	courses := []models.Course{}
-	classId := r.URL.Query().Get("classId")
 	classesCourse := []models.ClassCourse{}
-
-	from := r.URL.Query().Get("from")
-	limit := r.URL.Query().Get("limit")
+	query := r.URL.Query()
+	classId := query.Get("classId")
+	from := query.Get("from")
+	limit := query.Get("limit")
 	fromInt, err := strconv.Atoi(from)
 	if err != nil {
 		fromInt = 0
@@ -66,19 +67,25 @@ func GetCoursesList(w http.ResponseWriter, r *http.Request) {
 
 func GetSingleCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
-	id := r.URL.Query().Get("id")
-	idInt, err := strconv.Atoi(id)
+	id := r.PathValue("id")
+	fmt.Println(id)
+	// idInt, err := strconv.Atoi(id)
+	// if err != nil {
+	// 	utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+	// 	return
+	// }
+
+	err := db.DB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", id).First(&course).Error
 	if err != nil {
-		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		log.Printf("error: %v", err)
+		utils.SendErrorResponse(w, map[string]string{"error": "record not found"}, http.StatusNotFound)
 		return
 	}
-
-	db.DB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", idInt).First(&course)
 	utils.SendOkResponse(w, course)
 }
 
 func UpdateCourse(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
+	id := r.PathValue("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
@@ -98,14 +105,23 @@ func UpdateCourse(w http.ResponseWriter, r *http.Request) {
 
 func GetFullCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
-	id := r.URL.Query().Get("id")
+	id := r.PathValue("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
 		return
 	}
+	log.Println(idInt)
 
-	db.DB.Model(&course).Preload("Categories").Preload("Instructors").Preload("Modules.Lessons.Material").Where("id = ?", idInt).First(&course)
+	db.DB.
+		Model(&course).
+		Preload("Categories").
+		Preload("Instructors").
+		Preload("Modules.Lessons.Material").
+		Where("id = ?", idInt).
+		First(&course)
+	log.Printf("ID: %v", course.Name)
+	log.Printf("ID: %v", course.ID)
 	utils.SendOkResponse(w, course)
 }
 

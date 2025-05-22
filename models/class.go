@@ -9,7 +9,7 @@ import (
 
 type Class struct {
 	*gorm.Model
-	ID        int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID        int       `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Name      string    `json:"name"`
 	Tumnail   *string   `json:"tumnail"`
@@ -20,7 +20,7 @@ type Class struct {
 
 type ClassStudent struct {
 	*gorm.Model
-	ID        int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID        int       `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active    bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId   int       `json:"classId" form:"classId"`
@@ -31,7 +31,7 @@ type ClassStudent struct {
 
 type ClassCourse struct {
 	*gorm.Model
-	ID       int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID       int       `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid     uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active   bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId  int       `json:"classId" form:"classId"`
@@ -43,7 +43,7 @@ type ClassCourse struct {
 
 type ClassQuiz struct {
 	*gorm.Model
-	ID      int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID      int       `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid    uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active  bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId int       `json:"classId" form:"classId"`

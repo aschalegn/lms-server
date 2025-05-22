@@ -9,7 +9,7 @@ import (
 
 type Assigment struct {
 	gorm.Model
-	ID          int64     `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID          int64     `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid        uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`

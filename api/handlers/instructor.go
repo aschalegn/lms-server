@@ -55,7 +55,7 @@ func LogInInstructor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if instructor.Password == body.Password {
-		token, err := internals.GanerateToken(instructor.Password)
+		token, err := internals.GanerateToken(instructor.Email)
 		if err != nil {
 			fmt.Println(err)
 		}

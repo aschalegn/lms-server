@@ -7,9 +7,10 @@ import (
 
 func CourseMux() http.Handler {
 	courseMux := http.NewServeMux()
-	courseMux.HandleFunc("POST /", handlers.AddNewCourse)
+	courseMux.HandleFunc("POST /add", handlers.AddNewCourse)
 	courseMux.HandleFunc("GET /", handlers.GetCoursesList)
-	courseMux.HandleFunc("GET /:id", handlers.GetSingleCourse)
+	courseMux.HandleFunc("GET /{id}", handlers.GetSingleCourse)
+	courseMux.HandleFunc("GET /{id}/full", handlers.GetFullCourse)
 
 	return http.StripPrefix("/api/v1/courses", courseMux)
 }

@@ -10,14 +10,14 @@ import (
 
 type Block struct {
 	gorm.Model
-	ID    int       `form:"id" json:"id" gorm:"primaryKey;autoIncrement"`
+	ID    int       `form:"id" json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid  uuid.UUID `form:"uuid" json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title string    `form:"title" json:"title"`
 }
 
 type Lesson struct {
 	gorm.Model
-	ID          int              `json:"id" gorm:"primaryKey;autoIncrement:true;unique"`
+	ID          int64            `json:"id,string" gorm:"primaryKey;autoIncrement:true;unique"`
 	Uuid        uuid.UUID        `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`

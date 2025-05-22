@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -19,7 +18,7 @@ func main() {
 	PortString := ":2000"
 	handlers := cors.New(cors.Options{
 		AllowCredentials: true,
-		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization", "x-api-key"},
 		AllowOriginFunc: func(origin string) bool {
 			return true
 		},
@@ -32,16 +31,14 @@ func main() {
 	}
 
 	router.Handle("/api/v1/students/", routes.StudentMux())
-	router.HandleFunc("/api/v1/test", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode("jhgfgvhbjnkml")
-	})
+	router.Handle("/api/v1/user/", routes.UserMux())
 	router.Handle("/api/v1/instructors/", routes.InstructorMux())
-	router.Handle("/api/v1/courses/", routes.CourseMux())
-	router.Handle("/api/v1/classes/", routes.ClassMux())
-	router.Handle("/api/v1/assigments/", routes.AssignmentMux())
-	router.Handle("/api/v1/lessons/", routes.LessonMux())
-	router.Handle("/api/v1/media/", routes.MediaMux())
-	router.Handle("/api/v1/questions/", routes.QuestionsMux())
-	router.Handle("/api/v1/modules/", routes.ModuleMux())
+	router.Handle("/api/v1/courses/", middlewares.AuthUser(routes.CourseMux()))
+	router.Handle("/api/v1/classes/", middlewares.AuthUser(routes.ClassMux()))
+	router.Handle("/api/v1/assigments/", middlewares.AuthUser(routes.AssignmentMux()))
+	router.Handle("/api/v1/lessons/", middlewares.AuthUser(routes.LessonMux()))
+	router.Handle("/api/v1/media/", middlewares.AuthUser(routes.MediaMux()))
+	router.Handle("/api/v1/questions/", middlewares.AuthUser(routes.QuestionsMux()))
+	router.Handle("/api/v1/modules/", middlewares.AuthUser(routes.ModuleMux()))
 	log.Fatal(server.ListenAndServe())
 }

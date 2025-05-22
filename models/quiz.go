@@ -18,7 +18,7 @@ const (
 
 type QOption struct {
 	*gorm.Model
-	ID        uint     `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID        uint     `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Answer    string   `json:"answer"`
 	Text      string   `json:"text"`
 	IsTrue    bool     `json:"isTrue"`
@@ -29,7 +29,7 @@ type QOption struct {
 
 type Quetion struct {
 	*gorm.Model
-	ID       int         `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID       int         `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid     uuid.UUID   `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title    string      `json:"title"`
 	File     Material    `json:"file" gorm:"-"`
@@ -45,7 +45,7 @@ type Quetion struct {
 
 type Quiz struct {
 	*gorm.Model
-	ID                  int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID                  int       `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid                uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title               string    `json:"title"`
 	Description         string    `json:"description"`

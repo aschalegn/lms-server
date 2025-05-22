@@ -9,7 +9,7 @@ import (
 
 type Category struct {
 	gorm.Model
-	ID          int       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID          int64     `json:"id,string" gorm:"primaryKey;autoIncrement"`
 	Uuid        uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Title       int       `json:"title"`
 	Description int       `json:"description"`

@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -11,9 +12,13 @@ import (
 
 func AuthUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.Header.Get("Authorization")
-
-		tokenStr := strings.Split(token, " ")[1]
+		token := r.Header.Get("x-api-key")
+		tokens := strings.Split(token, " ")
+		if len(tokens) < 2 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		tokenStr := tokens[1]
 		role := r.URL.Query().Get("role")
 		email, err := internals.ParseJwt(tokenStr)
 		if err != nil {
@@ -31,7 +36,7 @@ func AuthUser(next http.Handler) http.Handler {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
-			user = &student
+			user = student
 		case "instructor":
 			err = db.DB.Model(instructor).Where("email=?", email).First(&instructor).Error
 			if err != nil {
@@ -39,9 +44,9 @@ func AuthUser(next http.Handler) http.Handler {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
-			user = &instructor
+			user = instructor
 		}
-		r.Context().Value(user)
-		next.ServeHTTP(w, r)
+		ctx := context.WithValue(r.Context(), "currentUser", user)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

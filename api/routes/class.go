@@ -7,7 +7,7 @@ import (
 
 func ClassMux() http.Handler {
 	classMux := http.NewServeMux()
-	classMux.HandleFunc("POST /", handlers.CreateClass)
+	classMux.HandleFunc("POST /add", handlers.CreateClass)
 	classMux.HandleFunc("GET /", handlers.GetClassList)
 	classMux.HandleFunc("GET /students", handlers.GetClassStudentsList)
 	classMux.HandleFunc("POST /students", handlers.AddStudentToClass)

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"teching_platform/api/db"
@@ -41,7 +42,7 @@ func GetClassList(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetClassStudentsList(w http.ResponseWriter, r *http.Request) {
-	student_id := r.URL.Query().Get("studentId")
+	student_id := r.PathValue("studentId")
 	student, err := strconv.Atoi(student_id)
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "student id is not valid"}, http.StatusBadRequest)
@@ -59,7 +60,7 @@ func GetClassStudentsList(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetFullClass(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
+	id := r.PathValue("id")
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
@@ -125,11 +126,13 @@ func AddCourseToClass(w http.ResponseWriter, r *http.Request) {
 	classCourse := models.ClassCourse{}
 	err := json.NewDecoder(r.Body).Decode(&classCourse)
 	if err != nil {
+		log.Printf("%v", err)
 		utils.SendErrorResponse(w, map[string]string{"error": "error decoding request"}, http.StatusBadRequest)
 		return
 	}
 
 	if err = db.DB.Create(&classCourse).Error; err != nil {
+		log.Printf("%v", err)
 		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 		return
 	}

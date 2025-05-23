@@ -99,7 +99,7 @@ func AddStudentToClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err = db.DB.Create(&classStudent).Error; err != nil {
-		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+		utils.SendErrorResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 		return
 	}
 

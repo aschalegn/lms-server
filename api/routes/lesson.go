@@ -7,9 +7,10 @@ import (
 
 func LessonMux() http.Handler {
 	lessonMux := http.NewServeMux()
-	lessonMux.HandleFunc("POST /", handlers.AddNewLesson)
+	lessonMux.HandleFunc("POST /add", handlers.AddNewLesson)
 	lessonMux.HandleFunc("GET /", handlers.GetLessonsList)
-	lessonMux.HandleFunc("GET /:id", handlers.GetSingleLesson)
-	lessonMux.HandleFunc("PUT /:id", handlers.UpdateLesson)
+	lessonMux.HandleFunc("GET /{id}", handlers.GetSingleLesson)
+	lessonMux.HandleFunc("PATCH /{id}", handlers.UpdateLesson)
+	lessonMux.HandleFunc("DELETE /{id}", handlers.DeleteLesson)
 	return http.StripPrefix("/api/v1/lessons", lessonMux)
 }

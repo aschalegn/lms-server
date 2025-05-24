@@ -22,13 +22,13 @@ type Lesson struct {
 	Title       string           `json:"title"`
 	Image       *string          `json:"image"`
 	Description *string          `json:"description"`
-	MaterialId  int              `json:"materialId" form:"materialId"`
+	MaterialId  *int64           `json:"materialId,string" form:"materialId"`
 	Material    *Material        `json:"material" form:"material" gorm:"foreignKey:MaterialId"`
 	Duration    float64          `json:"duration"`
 	IsCompleted bool             `json:"isCompleted"`
 	StartedAt   *time.Time       `json:"startedAt"`
 	LessonType  string           `json:"type"`
-	Module      uint             `json:"module"`
+	Module      int64            `json:"module,string"`
 	Order       int              `json:"order"`
 	Topic       *string          `json:"topic"`
 	Body        *json.RawMessage `json:"body" gorm:"type:jsonb"`

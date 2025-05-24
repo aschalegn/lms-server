@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"teching_platform/api/db"
@@ -12,41 +13,28 @@ import (
 )
 
 func AddNewLesson(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var lesson models.Lesson
-	body, err := io.ReadAll(r.Body)
+	err := json.NewDecoder(r.Body).Decode(&lesson)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if err := json.Unmarshal(body, &lesson); err != nil {
+	err = db.DB.Create(&lesson).Error
+	if err != nil {
 		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	// fmt.Println(lesson.Material)
-	fmt.Println(lesson.Module)
-	db.DB.Create(&lesson)
 	utils.SendOkResponse(w, lesson)
 }
 
 func GetLessonsList(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	lessons := []models.Lesson{}
 	query := r.URL.Query()
-	courseID := query.Get("course_id")
+	var from int = 0
+	var limit int = 20
 
-	var from, limit int
-
+	moduleID := query.Get("module")
 	if fromStr := query.Get("from"); fromStr != "" {
 		fromInt, err := strconv.Atoi(fromStr)
 		if err != nil {
@@ -64,26 +52,16 @@ func GetLessonsList(w http.ResponseWriter, r *http.Request) {
 			limit = limitInt
 		}
 	}
-
-	err := db.DB.Offset(from).Limit(limit).Where("course= ?", courseID).Find(&lessons).Error
+	err := db.DB.Model(&models.Lesson{}).Offset(from).Limit(limit).Where("module = ?", moduleID).Find(&lessons).Error
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
-	w.Header().Set("Access-Control-Expose-Headers", "Content-Range")
-	w.Header().Set("Content-Range", "lessons %d-%d/200")
 	utils.SendOkResponse(w, lessons)
 }
 
 func GetSingleLesson(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere, similar to the assignment handlers
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
@@ -101,13 +79,7 @@ func GetSingleLesson(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateLesson(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere, similar to GetSingleLesson
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 
 	var lesson models.Lesson
 	body, err := io.ReadAll(r.Body)
@@ -129,4 +101,14 @@ func UpdateLesson(w http.ResponseWriter, r *http.Request) {
 	}
 
 	utils.SendOkResponse(w, lesson)
+}
+
+func DeleteLesson(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	err := db.DB.Delete(&models.Lesson{}, map[string]any{"id": id}).Error
+	if err != nil {
+		log.Println(err.Error())
+		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+	}
+	utils.SendOkResponse(w, map[string]string{"message": "Lesson Deleted Successfully"})
 }

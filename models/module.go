@@ -15,7 +15,7 @@ type Module struct {
 	Description *string   `json:"description"`
 	Image       *string   `json:"image"`
 	Duration    float64   `json:"duration"`
-	Course      uint      `json:"course"`
+	Course      int64     `json:"course,string"`
 	Difficulty  int       `json:"difficulty"`
 	Order       *int      `json:"order"`
 	Lessons     []Lesson  `json:"lessons" gorm:"foreignKey:module"`

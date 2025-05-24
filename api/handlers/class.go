@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -138,4 +139,14 @@ func AddCourseToClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	utils.SendOkResponse(w, classCourse)
+}
+
+func DeleteClass(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	err := db.DB.Delete(&models.Class{}, id)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"message": "Erorr Deleting a crass"}, http.StatusInternalServerError)
+		return
+	}
+	utils.SendOkResponse(w, map[string]string{"message": fmt.Sprintf("Class %s Deleted Succsesfully", id)})
 }

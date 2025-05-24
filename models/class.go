@@ -24,8 +24,8 @@ type ClassStudent struct {
 	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
 	Active    bool      `json:"active" form:"active" gorm:"default:true"`
 	ClassId   int64     `json:"classId,string" form:"classId"`
+	StudentId int64     `json:"studentId,string" form:"studentId"`
 	Class     *Class    `json:"class" form:"class" gorm:"foreignKey: ClassId"`
-	StudentId int64     `json:"studentId" form:"studentId"`
 	Student   *Student  `json:"student" form:"student" gorm:"foreignKey: StudentId"`
 }
 

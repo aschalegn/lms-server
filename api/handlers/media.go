@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"teching_platform/api/db"
 	"teching_platform/api/utils"
@@ -14,11 +15,6 @@ import (
 )
 
 func UploadFile(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	material := models.Material{}
 	var fileTypeFolder string
 	urlchan := make(chan string)
@@ -37,13 +33,12 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	// Extract form data to populate the material object
-	if err := populateMaterialFromForm(r, &material); err != nil {
-		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
+	material.Title = r.FormValue("title")
+	owner, _ := strconv.Atoi(r.FormValue("ownerId"))
+	material.OwnerId = int64(owner)
+	material.Title = r.FormValue("title")
 	strs := strings.Split(fileHeader.Filename, ".")
+
 	switch strs[len(strs)-1] {
 	case "mp4":
 		fileTypeFolder = "videos"
@@ -76,9 +71,9 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	go files.UplaodToCloudinary(file, fileName, fileTypeFolder, urlchan)
 
 	material.Src = <-urlchan
-
 	err = db.DB.Create(&material).Error
 	if err != nil {
+		log.Println(err.Error())
 		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -86,38 +81,21 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	utils.SendOkResponse(w, material)
 }
 
-// Helper function to populate material from form data
-func populateMaterialFromForm(r *http.Request, material *models.Material) error {
-	// Populate the material struct from form data
-	// This is a simplified example and should be adapted based on your form structure
-
-	// Add your form field parsing logic here
-
-	return nil
-}
-
 func GetMaterialList(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	materialList := []models.Material{}
 	query := r.URL.Query()
-
-	// Log the queries
-	log.Println(query)
-
 	// Convert query params to appropriate filter
-	filter := make(map[string]interface{})
+	filter := make(map[string]any)
 	for key, values := range query {
 		if len(values) > 0 {
-			filter[key] = values[0]
+			filter[key] = query.Get(key)
 		}
 	}
-
-	db.DB.Model(&materialList).Preload("Owner").Preload("Organization").Where(filter).Find(&materialList)
-
+	delete(filter, "role")
+	err := db.DB.Model(&materialList).Preload("Owner").Preload("Organization").Where("owner_id", filter["ownerId"]).Find(&materialList).Error
+	if err != nil {
+		utils.SendErrorResponse(w, "sdlkjfh", http.StatusInternalServerError)
+	}
 	utils.SendOkResponse(w, materialList)
 }
 
@@ -142,11 +120,6 @@ func GetMaterial(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateMaterial(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	// Assuming path param is extracted elsewhere
 	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
 

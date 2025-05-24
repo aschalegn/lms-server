@@ -25,13 +25,13 @@ const (
 
 type Material struct {
 	gorm.Model
-	ID             int           `form:"id" json:"id,string" gorm:"primaryKey;autoIncrement"`
-	Title          string        `form:"title" json:"title"`
-	Uuid           uuid.UUID     `form:"uuid" json:"uuid" gorm:"default:uuid_generate_v4()"`
-	Src            string        `form:"file" json:"src"`
-	Type           Type          `form:"type" json:"type"`
-	OwnerId        int           `form:"owner" json:"ownerId"`
-	Owner          *Instructor   `form:"owner" json:"owner" gorm:"foreignKey:OwnerId"`
-	OrganizationId *int          `form:"owner" json:"organizationId"`
+	ID             int64         `json:"id,string" gorm:"primaryKey;autoIncrement" form:"id" `
+	Title          string        `json:"title" form:"title" `
+	Uuid           uuid.UUID     `json:"uuid" gorm:"default:uuid_generate_v4()" form:"uuid" `
+	Src            string        `json:"src" form:"file"`
+	Type           Type          `json:"type" form:"type"`
+	OwnerId        int64         `json:"ownerId,string" form:"owner"`
+	OrganizationId *int64        `json:"organizationId,,string"`
+	Owner          Instructor    `form:"owner" json:"owner" gorm:"foreignKey:OwnerId"`
 	Organization   *Organization `form:"organization" json:"organization"  gorm:"foreignKey: OrganizationId"`
 }

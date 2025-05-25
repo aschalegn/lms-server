@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"teching_platform/api/db"
@@ -12,11 +13,6 @@ import (
 )
 
 func AddNewQuiz(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var quiz models.Quiz
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -30,62 +26,43 @@ func AddNewQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	insertedId := db.DB.Create(&quiz)
-	db.DB.First(&quiz, insertedId)
-	println(insertedId)
-
+	err = db.DB.Create(&quiz).Error
+	if err != nil {
+		utils.SendErrorResponse(w, "Error Creating Quz quiz", http.StatusBadRequest)
+	}
 	utils.SendOkResponse(w, quiz)
 }
 
 func GetAllQuizs(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	quizs := []models.Quiz{}
-	err := db.DB.Model(&models.Quiz{}).Find(&quizs).Preload("Quetions").Error
+	err := db.DB.Model(&models.Quiz{}).Preload("Quetions").Find(&quizs).Error
 	if err != nil {
 		utils.SendErrorResponse(w, "Error retrieving quizzes", http.StatusInternalServerError)
 		return
 	}
-
 	utils.SendOkResponse(w, quizs)
 }
 
 func GetQuiz(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	quiz := models.Quiz{}
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
 		return
 	}
-
-	quiz := []models.Quiz{}
-	db.DB.Model(&models.Quiz{}).Preload("Quetions").Preload("Quetions.Options").Find(&quiz, id)
-
-	if len(quiz) == 0 {
+	// .Preload("Quetions.Options")
+	err = db.DB.Model(&models.Quiz{}).Preload("Quetions").First(&quiz, id).Error
+	if err != nil {
 		utils.SendErrorResponse(w, "Quiz not found", http.StatusNotFound)
 		return
 	}
-
-	utils.SendOkResponse(w, quiz[0])
+	log.Printf("lkjhgchvb %v", quiz.Quetions)
+	utils.SendOkResponse(w, quiz)
 }
 
 func UpdateQuiz(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
@@ -110,13 +87,7 @@ func UpdateQuiz(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteQuiz(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodDelete {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)

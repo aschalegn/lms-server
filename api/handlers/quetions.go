@@ -12,11 +12,6 @@ import (
 )
 
 func AddNewQuetion(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var quetion models.Quetion
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -30,18 +25,16 @@ func AddNewQuetion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	insertedId := db.DB.Create(&quetion)
-	db.DB.First(&quetion, insertedId).Preload("QOption")
-
+	err = db.DB.Create(&quetion).Error
+	if err != nil {
+		fmt.Printf("Error parsing quetion %v", err)
+		utils.SendErrorResponse(w, "Error parsing quetion", http.StatusBadRequest)
+		return
+	}
 	utils.SendOkResponse(w, quetion)
 }
 
 func GetAllQuetions(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	quetions := []models.Quetion{}
 	err := db.DB.Find(&quetions)
 	if err != nil {
@@ -53,13 +46,7 @@ func GetAllQuetions(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetQuetion(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
@@ -73,13 +60,7 @@ func GetQuetion(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateQuetion(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)
@@ -104,13 +85,7 @@ func UpdateQuetion(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteQuetion(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodDelete {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
 		utils.SendErrorResponse(w, "Invalid ID", http.StatusBadRequest)

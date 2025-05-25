@@ -38,7 +38,8 @@ func main() {
 	router.Handle("/api/v1/assigments/", middlewares.AuthUser(routes.AssignmentMux()))
 	router.Handle("/api/v1/lessons/", middlewares.AuthUser(routes.LessonMux()))
 	router.Handle("/api/v1/materials/", middlewares.AuthUser(routes.MediaMux()))
-	router.Handle("/api/v1/questions/", middlewares.AuthUser(routes.QuestionsMux()))
 	router.Handle("/api/v1/modules/", middlewares.AuthUser(routes.ModuleMux()))
+	router.Handle("/api/v1/questions/", middlewares.AuthUser(routes.QuestionsMux()))
+	router.Handle("/api/v1/quizs/", middlewares.AuthUser(routes.QuizMux()))
 	log.Fatal(server.ListenAndServe())
 }

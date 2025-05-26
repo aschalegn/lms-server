@@ -46,28 +46,36 @@ func AddNewStudent(w http.ResponseWriter, r *http.Request) {
 }
 
 func LogInStudent(w http.ResponseWriter, r *http.Request) {
-	email := r.URL.Query().Get("email")
-	password := r.URL.Query().Get("password")
+	type Body struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
 	student := models.Student{}
-	err := db.DB.Model(student).Where("email=?", email).First(&student).Error
+	body := Body{}
+	err := json.NewDecoder(r.Body).Decode(&body)
 	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"message": "Error parsigng the data"}, http.StatusBadRequest)
+		return
+	}
+
+	err = db.DB.Model(student).Where("email=?", body.Email).First(&student).Error
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"message": "email or password are incorrect"}, http.StatusUnauthorized)
+		return
+	}
+
+	decrypt, _ := internals.DencryptPassword(student.Password, body.Password)
+	if !decrypt {
 		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 		return
 	}
-
-	decrypt, _ := internals.DencryptPassword(student.Password, password)
-	if decrypt {
-		token, err := internals.GanerateToken(student.Email)
-		if err != nil {
-			fmt.Println(err)
-			utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusInternalServerError)
-			return
-		}
-		utils.SendOkResponse(w, map[string]interface{}{"user": student, "token": token, "role": "student"})
+	token, err := internals.GanerateToken(student.Email)
+	if err != nil {
+		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusInternalServerError)
 		return
 	}
-
-	utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
+	utils.SendOkResponse(w, map[string]interface{}{"user": student, "token": token, "role": "student"})
 }
 
 func GetStudentsList(w http.ResponseWriter, r *http.Request) {

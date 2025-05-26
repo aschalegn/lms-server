@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -82,17 +81,18 @@ func UpdateLesson(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 
 	var lesson models.Lesson
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	err := json.NewDecoder(r.Body).Decode(&lesson)
+	// body, err := io.ReadAll(r.Body)
+	// if err != nil {
+	// 	utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
+	// 	return
+	// }
+	// if err := json.Unmarshal(body, &lesson); err != nil {
+	// 	utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
+	// 	return
+	// }
 
-	if err := json.Unmarshal(body, &lesson); err != nil {
-		utils.SendErrorResponse(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
+	log.Println(lesson)
 	err = db.DB.Model(&lesson).Where("id", idStr).Updates(&lesson).Error
 	if err != nil {
 		fmt.Println(err)

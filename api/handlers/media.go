@@ -54,15 +54,22 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		material.Type = "pdf"
 	case "mkv":
 		material.Type = "video"
+		fileTypeFolder = "videos"
 	case "pressentation":
 		fileTypeFolder = "pressentations"
 		material.Type = "pressentations"
 	case "png":
 		fileTypeFolder = "images"
+		material.Type = "image"
 	case "jpeg":
 		fileTypeFolder = "images"
+		material.Type = "image"
 	case "webp":
 		fileTypeFolder = "images"
+		material.Type = "image"
+	case "image":
+		fileTypeFolder = "images"
+		material.Type = "image"
 	default:
 		material.Type = "image"
 	}

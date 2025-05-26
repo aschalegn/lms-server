@@ -68,12 +68,6 @@ func GetCoursesList(w http.ResponseWriter, r *http.Request) {
 func GetSingleCourse(w http.ResponseWriter, r *http.Request) {
 	course := models.Course{}
 	id := r.PathValue("id")
-	fmt.Println(id)
-	// idInt, err := strconv.Atoi(id)
-	// if err != nil {
-	// 	utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
-	// 	return
-	// }
 
 	err := db.DB.Model(&course).Preload("Categories").Preload("Instructors").Where("id = ?", id).First(&course).Error
 	if err != nil {
@@ -189,7 +183,7 @@ func GetCoursesByClass(w http.ResponseWriter, r *http.Request) {
 }
 
 func AddStudentToCourse(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
+	id := r.PathValue("id")
 	student_id := r.URL.Query().Get("studentId")
 
 	studentIdInt, err := strconv.Atoi(student_id)
@@ -200,6 +194,7 @@ func AddStudentToCourse(w http.ResponseWriter, r *http.Request) {
 
 	course_id, err := strconv.Atoi(id)
 	if err != nil {
+		log.Println(err.Error())
 		utils.SendErrorResponse(w, map[string]string{"error": "course id is not valid"}, http.StatusBadRequest)
 		return
 	}

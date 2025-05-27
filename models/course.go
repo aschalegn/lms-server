@@ -21,10 +21,10 @@ type Course struct {
 	Defficulty  *int             `json:"defficulty"`
 	IsPublic    bool             `json:"isPublic" gorm:"defualt:true"`
 	Modules     []*Module        `json:"modules" gorm:"foreignKey:course"`
-	Assigments  []*Assigment     `json:"assigments" gorm:"foreignKey:course"`
 	Categories  []*Category      `json:"categories" gorm:"many2many:categories_courses"`
 	Instructors []*Instructor    `json:"instructor" gorm:"many2many:course_instructors"`
 	Students    []*StudentCourse `json:"students" gorm:"many2many:student_courses"`
 	Created_at  time.Time        `json:"createdAt"`
 	Updated_at  time.Time        `json:"updatedAt"`
+	// Assigments  []*Assigment     `json:"assigments" gorm:"foreignKey:CourseID"`
 }

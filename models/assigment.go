@@ -16,8 +16,18 @@ type Assigment struct {
 	Image       string    `json:"image"`
 	Duration    float64   `json:"duration"`
 	Answer      string    `json:"answer"`
-	Course      uint      `json:"course"`
 	Created_at  time.Time `json:"created_at"`
 	Updated_at  time.Time `json:"updated_at"`
-	IsCompleted bool      `json:"isCompleted"`
+	IsActive    bool      `json:"isActive"`
+	DueDate     time.Time `json:"dueDate"`
+	MaxPoints   int       `json:"maxPoints"`
+
+	// Relation
+	CourseID       int64      `json:"courseId,string"`
+	ModuleID       int64      `json:"moduleId,string"`
+	OwnerID        int64      `json:"ownerId,string"`
+	OrganizationID int64      `json:"organizationId,string"`
+	Course         Course     `json:"course" gorm:"foreignKey:CourseID"`
+	Module         Module     `json:"module" gorm:"foreignKey:ModuleID"`
+	Owner          Instructor `json:"owner" gorm:"foreignKey:OwnerID"`
 }

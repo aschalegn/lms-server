@@ -28,7 +28,7 @@ func AddNewModule(w http.ResponseWriter, r *http.Request) {
 
 func GetModulesList(w http.ResponseWriter, r *http.Request) {
 	modules := []models.Module{}
-	courseID := r.PathValue("course_id")
+	courseID := r.URL.Query().Get("courseId")
 	var from int
 	limit := 20
 	query := r.URL.Query()

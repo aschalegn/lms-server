@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"teching_platform/api/db"
@@ -12,43 +12,27 @@ import (
 )
 
 func AddNewAssigment(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var assigment models.Assigment
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
+
+	if err := json.NewDecoder(r.Body).Decode(&assigment); err != nil {
 		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	log.Println(assigment.CourseID, assigment.Name)
 
-	if err := json.Unmarshal(body, &assigment); err != nil {
-		utils.SendErrorResponse(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if err := db.DB.Model(&assigment).Create(assigment).Error; err != nil {
+	if err := db.DB.Create(&assigment).Error; err != nil {
 		fmt.Println(err)
 		utils.SendErrorResponse(w, "Bad request", http.StatusBadRequest)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(assigment)
+	utils.SendOkResponse(w, assigment)
 }
 
 func GetAssigmentsList(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		utils.SendErrorResponse(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	assigments := []models.Assigment{}
 	query := r.URL.Query()
-	courseID := query.Get("course_id")
+	courseID := query.Get("courseId")
 
 	var from, limit int
 
@@ -66,29 +50,22 @@ func GetAssigmentsList(w http.ResponseWriter, r *http.Request) {
 		limit = 20
 	}
 
-	err := db.DB.Model(&assigments).Where("courseId=?", courseID).Offset(from).Limit(limit)
+	var err error
+	if courseID != "" {
+		err = db.DB.Model(&assigments).Preload("Course").Preload("Module").Where("course_id=?", courseID).Where("course_id=?", courseID).Offset(from).Limit(limit).Find(&assigments).Error
+	} else {
+		err = db.DB.Model(&assigments).Preload("Course").Preload("Module").Offset(from).Limit(limit).Find(&assigments).Error
+	}
 	if err != nil {
 		fmt.Println(err)
 		utils.SendErrorResponse(w, "Bad request", http.StatusBadRequest)
 		return
 	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Expose-Headers", "Content-Range")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(assigments)
 	utils.SendOkResponse(w, assigments)
 }
 
 func GetSingleAssigment(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere, for example using gorilla/mux or httprouter
-	// This example assumes ID is passed as /assignments/{id} and parsed before this handler
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	idInt, err := strconv.Atoi(idStr)
 	if err != nil {
 		http.Error(w, "Invalid ID", http.StatusBadRequest)
@@ -96,25 +73,17 @@ func GetSingleAssigment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assigment := models.Assigment{}
-	err = db.DB.Raw("SELECT * FROM assigments WHERE id=$1", idInt).Scan(&assigment).Error
+	err = db.DB.Where("id =? ", idInt).Preload("Course").Find(&assigment).Error
 	if err != nil {
 		http.Error(w, "Not found", http.StatusBadRequest)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(assigment)
+	utils.SendOkResponse(w, assigment)
 }
 
 func UpdateAssigment(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut && r.Method != http.MethodPatch {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Assuming path param is extracted elsewhere, similar to GetSingleAssigment
-	idStr := r.PathValue("id") // Go 1.22+ supports this; use your router's method if different
+	idStr := r.PathValue("id")
 	idInt, err := strconv.Atoi(idStr)
 	if err != nil {
 		http.Error(w, "Invalid ID", http.StatusBadRequest)
@@ -122,31 +91,17 @@ func UpdateAssigment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var assigment models.Assigment
-	body, err := io.ReadAll(r.Body)
+	err = json.NewDecoder(r.Body).Decode(&assigment)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+
+	err = db.DB.Where(idInt).Updates(&assigment).Error
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if err := json.Unmarshal(body, &assigment); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	jsonImage, err := json.Marshal(&assigment.Image)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	_, err = db.DB.Raw("UPDATE assigments SET title=$1, description=$2, image=$3, course=$4, duration=$5, material=$6 WHERE id=$7",
-		&assigment.Name, &assigment.Description, &assigment.Image, &assigment.Course, &assigment.Duration, jsonImage, idInt).Scan(&assigment).Rows()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(assigment)
+	utils.SendOkResponse(w, assigment)
 }

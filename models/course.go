@@ -20,6 +20,7 @@ type Course struct {
 	IntroVideo  *string          `json:"introVideo"`
 	Defficulty  *int             `json:"defficulty"`
 	IsPublic    bool             `json:"isPublic" gorm:"defualt:true"`
+	Purpose     string           `json:"purpose"`
 	Modules     []*Module        `json:"modules" gorm:"foreignKey:course"`
 	Categories  []*Category      `json:"categories" gorm:"many2many:categories_courses"`
 	Instructors []*Instructor    `json:"instructor" gorm:"many2many:course_instructors"`

@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"teching_platform/api/db"
 	"teching_platform/api/utils"
 	internals "teching_platform/internal"
@@ -20,6 +21,19 @@ func AddNewInstructor(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, map[string]string{"error": "error decoding instructor"}, http.StatusBadRequest)
 		return
 	}
+	if instructor.Password == "" || instructor.Email == "" {
+		utils.SendErrorResponse(w, map[string]string{"error": "email and password are required"}, http.StatusBadRequest)
+		return
+	}
+	hash, err := internals.HashPassword(instructor.Password)
+	if err != nil {
+		utils.SendErrorResponse(w, map[string]string{"error": "error hashing password"}, http.StatusInternalServerError)
+		return
+	}
+	instructor.Password = hash
+	if instructor.Type == "" {
+		instructor.Type = models.InstructorType
+	}
 	err = db.DB.Create(&instructor).Error
 	if err != nil {
 		fmt.Println(err)
@@ -30,6 +44,7 @@ func AddNewInstructor(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fmt.Println(err)
 		utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusUnauthorized)
+		return
 	}
 
 	utils.SendOkResponse(w, map[string]interface{}{"user": instructor, "token": token})
@@ -49,22 +64,33 @@ func LogInInstructor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = db.DB.Model(instructor).Where("email=?", body.Email).First(&instructor).Error
+	email := strings.TrimSpace(body.Email)
+	password := strings.TrimSpace(body.Password)
+	if email == "" || password == "" {
+		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
+		return
+	}
+
+	err = db.DB.Model(instructor).Where("LOWER(email) = LOWER(?)", email).First(&instructor).Error
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 		return
 	}
-	if instructor.Password == body.Password {
-		token, err := internals.GanerateToken(instructor.Email)
-		if err != nil {
-			fmt.Println(err)
-		}
-		utils.SendOkResponse(w, map[string]interface{}{"token": token, "user": instructor})
+
+	stored := strings.TrimSpace(instructor.Password)
+	plainMatch := stored == password
+	hashedMatch := internals.CheckPassword(stored, password)
+	if !plainMatch && !hashedMatch {
+		utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
 		return
 	}
-
-	utils.SendErrorResponse(w, map[string]string{"error": "email or password are incorrect"}, http.StatusUnauthorized)
-
+	token, err := internals.GanerateToken(instructor.Email)
+	if err != nil {
+		fmt.Println(err)
+		utils.SendErrorResponse(w, map[string]string{"error": "error generating token"}, http.StatusInternalServerError)
+		return
+	}
+	utils.SendOkResponse(w, map[string]interface{}{"token": token, "user": instructor, "role": "instructor"})
 }
 
 func GetInstructorsList(w http.ResponseWriter, r *http.Request) {
@@ -112,6 +138,15 @@ func UpdateInstructor(w http.ResponseWriter, r *http.Request) {
 	err = json.NewDecoder(r.Body).Decode(&instructor)
 	if err != nil {
 		utils.SendErrorResponse(w, map[string]string{"error": "id is not valid"}, http.StatusBadRequest)
+		return
+	}
+	if instructor.Password != "" && !internals.IsBcryptHash(instructor.Password) {
+		hash, hashErr := internals.HashPassword(instructor.Password)
+		if hashErr != nil {
+			utils.SendErrorResponse(w, map[string]string{"error": "error hashing password"}, http.StatusInternalServerError)
+			return
+		}
+		instructor.Password = hash
 	}
 	row, err := db.DB.Raw("UPDATE instructors SET first_name=$1, last_name=$2, email=$3, phone=$4, address=$5, password=$6 WHERE id=$7 RETURNING id", instructor.FirstName, instructor.LastName, instructor.Email, instructor.Phone, instructor.Address, instructor.Password, id).Scan(&instructor).Rows()
 	if err != nil {

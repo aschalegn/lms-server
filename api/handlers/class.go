@@ -72,6 +72,7 @@ func GetFullClass(w http.ResponseWriter, r *http.Request) {
 	students := []models.ClassStudent{}
 	quizes := []models.ClassQuiz{}
 	courses := []models.ClassCourse{}
+	sessions := []models.Session{}
 
 	err = db.DB.Model(&class).Where("id=?", idInt).First(&class).Error
 	if err != nil {
@@ -82,12 +83,14 @@ func GetFullClass(w http.ResponseWriter, r *http.Request) {
 	db.DB.Model(&students).Preload("Student").Where("class_id=?", idInt).Find(&students)
 	db.DB.Model(&quizes).Where("class_id=?", idInt).Find(&quizes)
 	db.DB.Model(&courses).Preload("Course").Where("class_id=?", idInt).Find(&courses)
+	db.DB.Where("class_id=?", idInt).Order("scheduled_at desc, id desc").Find(&sessions)
 
 	utils.SendOkResponse(w, map[string]interface{}{
 		"class":    class,
 		"students": students,
 		"quizes":   quizes,
 		"courses":  courses,
+		"sessions": sessions,
 	})
 }
 

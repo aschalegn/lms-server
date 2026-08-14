@@ -3,18 +3,30 @@ package internals
 import (
 	"teching_platform/api/db"
 	"teching_platform/models"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 func MigrateDb() {
-	db.DB.AutoMigrate(&models.Assigment{})
-	db.DB.AutoMigrate(&models.Category{})
-	db.DB.AutoMigrate(&models.Course{})
-	db.DB.AutoMigrate(&models.Lesson{})
-	db.DB.AutoMigrate(&models.Material{})
-	db.DB.AutoMigrate(&models.Message{})
-	db.DB.AutoMigrate(&models.MindMap{})
-	db.DB.AutoMigrate(&models.Node{})
-	db.DB.AutoMigrate(&models.Module{})
-	db.DB.AutoMigrate(&models.Quiz{})
-	db.DB.AutoMigrate(&models.QOption{})
+	err := db.DB.Session(&gorm.Session{Logger: logger.Default.LogMode(logger.Silent)}).AutoMigrate(
+		&models.Assigment{},
+		&models.Category{},
+		&models.Course{},
+		&models.Lesson{},
+		&models.Material{},
+		&models.Message{},
+		&models.MindMap{},
+		&models.Node{},
+		&models.Module{},
+		&models.Quiz{},
+		&models.QOption{},
+		&models.Class{},
+		&models.Session{},
+		&models.SessionParticipant{},
+		&models.SessionAnswer{},
+	)
+	if err != nil {
+		panic(err)
+	}
 }

@@ -2,6 +2,7 @@ package internals
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/dgrijalva/jwt-go"
@@ -21,11 +22,26 @@ func HashPassword(password string) (string, error) {
 }
 
 func DencryptPassword(hash, password string) (bool, error) {
-	isValid := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
-	if isValid == nil {
-		return false, isValid
+	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+	if err != nil {
+		return false, err
 	}
 	return true, nil
+}
+
+func IsBcryptHash(stored string) bool {
+	return strings.HasPrefix(stored, "$2a$") || strings.HasPrefix(stored, "$2b$") || strings.HasPrefix(stored, "$2y$")
+}
+
+func CheckPassword(stored, password string) bool {
+	if stored == "" || password == "" {
+		return false
+	}
+	if IsBcryptHash(stored) {
+		ok, _ := DencryptPassword(stored, password)
+		return ok
+	}
+	return stored == password
 }
 
 func GanerateToken(data string) (string, error) {
@@ -33,7 +49,7 @@ func GanerateToken(data string) (string, error) {
 		Issuer:    "platfromAuth",
 		Subject:   data,
 		IssuedAt:  time.Now().Unix(),
-		ExpiresAt: 60 * 60 * 1000 * 24 * 30,
+		ExpiresAt: time.Now().Add(30 * 24 * time.Hour).Unix(),
 	}
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claimes).SignedString(secretKey)
 

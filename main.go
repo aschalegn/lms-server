@@ -7,8 +7,6 @@ import (
 	"teching_platform/api/db"
 	middlewares "teching_platform/api/middleware"
 	"teching_platform/api/routes"
-	internals "teching_platform/internal"
-	"teching_platform/services/ai"
 
 	"github.com/rs/cors"
 )
@@ -32,14 +30,14 @@ func main() {
 		Handler: middlewares.LoggerMiddleware(handlers),
 	}
 
-	// Testing Api Chats
-	var GoogleAi = ai.AiAssistane{
-		Provider: "google",
-		APIKEY:   internals.Config["GEMINI_API_KEY"].(string),
-		BaseUrl:  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
-	}
+	// // Testing Api Chats
+	// var GoogleAi = ai.AiAssistane{
+	// 	Provider: "google",
+	// 	APIKEY:   internals.Config["GEMINI_API_KEY"].(string),
+	// 	BaseUrl:  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+	// }
 
-	GoogleAi.SendRequest()
+	// GoogleAi.SendRequest()
 
 	router.Handle("/api/v1/students/", routes.StudentMux())
 	router.Handle("/api/v1/user/", routes.UserMux())

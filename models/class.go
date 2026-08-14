@@ -9,13 +9,15 @@ import (
 
 type Class struct {
 	*gorm.Model
-	ID        int64     `json:"id,string" gorm:"primaryKey;autoIncrement"`
-	Uuid      uuid.UUID `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
-	Name      string    `json:"name"`
-	Tumnail   *string   `json:"tumnail"`
-	CoverImg  *string   `json:"coverImg"`
-	StartDate time.Time `json:"startDate" gorm:"default:CURRENT_TIMESTAMP" `
-	EndDate   time.Time `json:"endDate" gorm:"default:CURRENT_TIMESTAMP"`
+	ID           int64       `json:"id,string" gorm:"primaryKey;autoIncrement"`
+	Uuid         uuid.UUID   `json:"uuid" gorm:"type:uuid;default:uuid_generate_v4()"`
+	Name         string      `json:"name"`
+	Tumnail      *string     `json:"tumnail"`
+	CoverImg     *string     `json:"coverImg"`
+	StartDate    time.Time   `json:"startDate" gorm:"default:CURRENT_TIMESTAMP" `
+	EndDate      time.Time   `json:"endDate" gorm:"default:CURRENT_TIMESTAMP"`
+	InstructorID *int64      `json:"instructorId,string"`
+	Instructor   *Instructor `json:"instructor,omitempty" gorm:"foreignKey:InstructorID"`
 }
 
 type ClassStudent struct {

@@ -27,6 +27,9 @@ func AddNewStudent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	student.Password = hash
+	if student.Type == "" {
+		student.Type = models.StudentType
+	}
 
 	err = db.DB.Create(&student).Error
 	if err != nil {

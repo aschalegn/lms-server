@@ -7,6 +7,7 @@ import (
 	"teching_platform/api/db"
 	middlewares "teching_platform/api/middleware"
 	"teching_platform/api/routes"
+	internals "teching_platform/internal"
 
 	"github.com/rs/cors"
 )
@@ -14,6 +15,7 @@ import (
 func main() {
 	fmt.Println("app started")
 	db.Init()
+	internals.MigrateDb()
 	router := http.NewServeMux()
 	PortString := ":2000"
 	handlers := cors.New(cors.Options{
@@ -50,5 +52,6 @@ func main() {
 	router.Handle("/api/v1/modules/", middlewares.AuthUser(routes.ModuleMux()))
 	router.Handle("/api/v1/questions/", middlewares.AuthUser(routes.QuestionsMux()))
 	router.Handle("/api/v1/quizs/", middlewares.AuthUser(routes.QuizMux()))
+	router.Handle("/api/v1/sessions/", middlewares.AuthUser(routes.SessionMux()))
 	log.Fatal(server.ListenAndServe())
 }
